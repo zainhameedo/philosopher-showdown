@@ -56,6 +56,7 @@ function enter(S,L,s,first){
   if(a==='slate') ev(S,L,'abil',`${nm(m)}: Blank Slate. Stat changes count for nothing.`,{s});
   if(a==='transcend'){ say(); boost(S,L,s,{spe:1}); }
   if(a==='order'){ say(); for(let q=0;q<2;q++) boost(S,L,s,{[['atk','def','spe'][Math.floor(rnd(S)*3)]]:1}); }
+  if(a==='dizzy'&&!m.st){ m.st='angst'; ev(S,L,'status',`${nm(m)} looks down and feels the Dizziness of Freedom.`,{s}); }
   if(a==='silence') ev(S,L,'abil',`${nm(m)} brings a hush. Abilities fall silent.`,{s});
 }
 function meet(S,L,r){ if(S.met.includes('|'+r+'|')) return; S.met+='|'+r+'|'; ev(S,L,'rival',RIVALS[r][2]); }
@@ -67,6 +68,11 @@ function leave(S,L,s,to){
   m.b={atk:0,def:0,spe:0}; m.last=null; m.same=m.mask=m.disN=m.taunt=m.halt=m.stay=0; m.protN=0; m.prot=0; d.a=to; enter(S,L,s);
   if(gift&&act(S,s).hp>0) heal(S,L,s,act(S,s).max*.25,`${nm(act(S,s))} is steadied by Filial Order.`);
 }
+const reps=mv=>mv.fade?2-.5**(mv.hits-1):mv.hits||1;          // total strength of all its hits
+const mean=mv=>reps(mv)*(mv.cond==='wager'?1.5:1);            // the same, counting luck: for previews and the computer
+const streak=(m,mv)=>MOVES[m.last]===mv?(m.same||0)+1:0;     // times in a row he has just used it
+const share=(S,s)=>S.sides[s].mons.reduce((t,x)=>t+x.hp/x.max,0);
+const fittest=(S,s)=>bench(S,s).map(i=>S.sides[s].mons[i]).filter(x=>x.hp>1).sort((x,y)=>y.hp-x.hp)[0];
 // Power adjustments for signature moves
 function power(S,s,mv){
   const m=act(S,s), f=act(S,1-s), pos=x=>Object.values(x.b).reduce((a,v)=>a+Math.max(0,v),0); let p=mv.p;
@@ -83,7 +89,10 @@ function power(S,s,mv){
     case 'emerge': if((m.stay||0)<1) p*=1.4; break;
     case 'brink': if(m.hp<m.max/3) p*=1.6; break;
     case 'thoughtless': if(f.same) p*=1.4; break;
-    case 'dimin': p-=25*Math.min(3,m.same||0); break;
+    case 'dimin': p-=25*Math.min(3,streak(m,mv)); break;
+    case 'graduated': p+=20*Math.min(3,streak(m,mv)); break;
+    case 'edge': p+=60*(1-m.hp/m.max); break;
+    case 'fair': if(share(S,s)<share(S,1-s)-.001) p*=1.35; break;
     case 'late': p+=3*Math.min(15,S.turn); break;
     case 'fewer': p+=12*S.sides[1-s].mons.filter(x=>x.hp<=0).length; break;
     case 'confess': if(m.st) p*=1.5; break;
@@ -108,9 +117,10 @@ function damage(S,s,mv,roll,crit){
   if(mv.cond==='foul') atk=BY[f.id].s[1]*(D==='slate'?1:stage(f.b.atk)); if(mv.cond==='plain') db=Math.min(0,db);
   let ty=mv.t; if(mv.cond==='synth') ty=BY[m.id].t.reduce((a,t)=>eff(t,f.id)>eff(a,f.id)?t:a,mv.t);
   let e=eff(ty,f.id); if(D==='empty') e=Math.min(1,e); if(A==='universal') e=Math.max(1,e);
-  let x=power(S,s,mv)*atk/(BY[f.id].s[2]*stage(db))*.88*e*roll*(crit?1.5:1);
+  let wall=BY[f.id].s[2]*stage(db); if(mv.cond==='soft') wall=Math.min(80,wall);
+  let x=power(S,s,mv)*atk/wall*.88*e*roll*(crit?1.5:1);
   if(BY[m.id].t.includes(ty)) x*=1.3;
-  if(m.st==='angst') x*=.8;
+  if(m.st==='angst') x*=A==='dizzy'?1.35:.8;
   if(S.field&&FIELDS[S.field].b.includes(ty)) x*=1.25;
   if(A==='class'&&f.hp/f.max>m.hp/m.max) x*=1.2;
   if(A==='falsify'&&e>1) x*=1.35;
@@ -133,6 +143,10 @@ function damage(S,s,mv,roll,crit){
   if(D==='types'&&own) x*=.8;
   if(A==='margin'&&f.hp<f.max/2) x*=1.35;
   if(A==='learning') x*=1+.08*Math.min(4,m.row||0);
+  if(A==='wuwei'&&m.last&&!MOVES[m.last].p) x*=1.5;
+  if(A==='essai'&&!((m.mask||0)>>BY[m.id].m.findIndex(q=>MOVES[q]===mv)&1)) x*=1.35;
+  if(D==='reed') x*=1-.35*(1-f.hp/f.max);
+  if(D==='commons'&&fittest(S,1-s)) x*=.8;
   if(D==='steady') x*=.92;
   if(D==='bargain'&&f.came) x*=.35;
   if(D==='forms'&&e>1) x*=.65;
@@ -140,6 +154,7 @@ function damage(S,s,mv,roll,crit){
   if(D==='banality'&&mv.p>=100) x*=.7;
   if(D==='induction'&&m.last&&MOVES[m.last]===mv) x*=.7;
   if(D==='mean') x=Math.min(x,f.max*.4);
+  if(D==='half'&&f.hp>f.max/4) x=Math.min(x,f.hp/2);
   return {x,e};
 }
 function useMove(S,L,s,i,to){
@@ -148,29 +163,32 @@ function useMove(S,L,s,i,to){
   if(m.st==='slumber'){ if(m.sl>0){ m.sl--; ev(S,L,'fail',`${nm(m)} is in a dogmatic slumber.`,{s}); m.protN=0; return; } m.st=null; ev(S,L,'cure',`${nm(m)} wakes from dogmatic slumber!`,{s}); }
   if(m.st==='aporia'&&rnd(S)<.2){ ev(S,L,'fail',`${nm(m)} is lost for words.`,{s}); m.protN=0; return; }
   if(m.halt){ m.halt=0; ev(S,L,'fail',`${nm(m)} halts.`,{s}); m.protN=0; return; }
-  m.same=m.last===id?(m.same||0)+1:0;
+  const rep=streak(m,mv), done=()=>{ m.same=rep; m.last=id; m.mask=(m.mask||0)|1<<i; };
   if(mv.u) m.used[id]=(m.used[id]||0)+1;
   ev(S,L,'use',`${nm(m)} uses ${callIt(m.id,id)}!`,{s,mv:id});
-  if(mv.prot){ if(m.protN){ m.protN=0; ev(S,L,'fail','But nobody is fooled twice.',{s}); } else { m.prot=1; m.protN=1; m.row=0; ev(S,L,'guard',`${nm(m)} cannot be judged this turn.`,{s}); } m.last=id; m.mask=(m.mask||0)|1<<i; return; }
+  if(mv.prot){ if(m.protN){ m.protN=0; ev(S,L,'fail','But nobody is fooled twice.',{s}); } else { m.prot=1; m.protN=1; m.row=0; ev(S,L,'guard',`${nm(m)} cannot be judged this turn.`,{s}); } done(); return; }
   m.protN=0;
   const targets=mv.p||mv.st||mv.phaze||mv.foe, D=abil(S,o);
-  if(targets&&f.hp<=0){ ev(S,L,'fail','But nobody is there to argue with.',{s}); m.last=id; m.mask=(m.mask||0)|1<<i; return; }
-  if(targets&&f.prot){ ev(S,L,'guard',`${nm(f)} is behind the veil.`,{s:o}); m.last=id; m.mask=(m.mask||0)|1<<i; return; }
-  if(targets&&!mv.p&&D==='shameless'){ ev(S,L,'abil',`${nm(f)} is Shameless. It has no effect.`,{s:o}); m.last=id; m.mask=(m.mask||0)|1<<i; return; }
-  if(targets&&abil(S,s)!=='determined'&&rnd(S)*100>=(mv.a||100)){ ev(S,L,'miss','The argument misses its mark.',{s:o}); if(mv.cond==='learn') boost(S,L,s,{atk:1}); m.last=id; m.mask=(m.mask||0)|1<<i; return; }
-  if(mv.p&&D==='dream'&&rnd(S)<.15){ ev(S,L,'miss',`${nm(f)} was only a dream.`,{s:o}); m.last=id; m.mask=(m.mask||0)|1<<i; return; }
+  if(targets&&f.hp<=0){ ev(S,L,'fail','But nobody is there to argue with.',{s}); done(); return; }
+  if(targets&&f.prot){ ev(S,L,'guard',`${nm(f)} is behind the veil.`,{s:o}); done(); return; }
+  if(targets&&!mv.p&&D==='shameless'){ ev(S,L,'abil',`${nm(f)} is Shameless. It has no effect.`,{s:o}); done(); return; }
+  if(targets&&abil(S,s)!=='determined'&&rnd(S)*100>=(mv.a||100)){ ev(S,L,'miss','The argument misses its mark.',{s:o}); if(mv.cond==='learn') boost(S,L,s,{atk:1}); done(); return; }
+  if(mv.p&&D==='dream'&&rnd(S)<.15){ ev(S,L,'miss',`${nm(f)} was only a dream.`,{s:o}); done(); return; }
   if(mv.p){
-    let tot=0,e=1;  const steal=mv.cond==='steal'&&['atk','def','spe'].find(k=>f.b[k]>0);
+    let tot=0,e=1,load=null; const bet=mv.cond==='wager'&&rnd(S)<.5?2:1; if(bet>1) ev(S,L,'note','The coin lands his way. Double!',{s}); const steal=mv.cond==='steal'&&['atk','def','spe'].find(k=>f.b[k]>0);
     if(steal){ f.b[steal]--; ev(S,L,'down',`${nm(m)} expropriates a boost!`,{s:o}); boost(S,L,s,{[steal]:1}); }
     for(let h=0;h<(mv.hits||1)&&f.hp>0;h++){
       const det=abil(S,s)==='determined', best=D==='best', crit=rnd(S)<.05&&!best, r=damage(S,s,mv,det?1:best?.88:.88+rnd(S)*.12,crit); e=r.e;
-      let d=Math.max(1,Math.round(r.x));
+      let d=Math.max(1,Math.round(r.x*bet*(mv.fade?.5**h:1)));
+      if(D==='half'&&f.hp>f.max/4) d=Math.min(d,Math.max(1,Math.floor(f.hp/2)));
+      if(D==='commons'){ const q=fittest(S,o); if(q){ load=q; q.hp-=Math.min(q.hp-1,Math.round(d/4)); } }
       if(d>=f.hp&&D==='cogito'&&!f.cog&&f.hp>1){ f.cog=1; d=f.hp-1; f.hp=1; tot+=d; ev(S,L,'hit',null,{s:o,d,e}); ev(S,L,'abil',`${nm(f)} thinks, therefore he still is!`,{s:o}); break; }
       d=Math.min(d,f.hp); f.hp-=d; tot+=d; ev(S,L,'hit',crit?'A devastating point!':null,{s:o,d,e,crit});
     }
     if(mv.cond==='confess'&&m.st){ m.st=null; ev(S,L,'cure',`${nm(m)} confesses, and is cured.`,{s}); }
     if(mv.cond==='accumulate') m.acc=(m.acc||0)+1;
     if(mv.cond==='echo'&&!S.sides[o].ecN){ S.sides[o].ec=tot; S.sides[o].ecN=2; }
+    if(load) ev(S,L,'note',`${nm(load)} carries part of the load.`,{s:o});
     f.tookHit=1; f.veil=0; f.ad=mv.t;
     if(e>1.01) ev(S,L,'note',"It's super effective!",{s:o}); else if(e<.99) ev(S,L,'note',"It's not very persuasive...",{s:o});
     m.row=(m.row||0)+1;
@@ -183,6 +201,7 @@ function useMove(S,L,s,i,to){
       if(mv.cond==='taunt'&&D!=='occasion'&&D!=='silence'&&!f.taunt){ f.taunt=2; ev(S,L,'down',`${nm(f)} is provoked!`,{s:o}); }
       if(mv.cond==='forbid'&&f.last&&D!=='occasion'&&D!=='silence'){ f.dis=f.last; f.disN=2; ev(S,L,'down',`${callIt(f.id,f.last)} is ruled out for a turn.`,{s:o}); }
       if(mv.halt&&D!=='occasion'&&D!=='silence'&&rnd(S)*100<mv.halt) f.halt=1;
+      if(mv.cond==='swap'&&D!=='occasion'&&D!=='silence'&&['atk','def','spe'].some(k=>f.b[k]!==m.b[k])&&!(['tradition','defiant','rebuttal'].includes(D)&&['atk','def','spe'].some(k=>m.b[k]<f.b[k]))){ const t=f.b; f.b=m.b; m.b=t; ev(S,L,'note',`${nm(m)} and ${nm(f)} trade stat changes. Who is playing with whom?`,{s}); }
       if(mv.cond==='reset'&&Object.values(f.b).some(v=>v>0)){ for(const k in f.b) f.b[k]=Math.min(0,f.b[k]); ev(S,L,'down',`${nm(f)}'s boosts are declared incoherent.`,{s:o}); }
     }
     if(mv.drain) heal(S,L,s,tot*mv.drain,`${nm(m)} draws strength.`);
@@ -198,6 +217,7 @@ function useMove(S,L,s,i,to){
     if((mv.cure||mv.cond==='cure')&&m.st){ m.st=null; ev(S,L,'cure',`${nm(m)} clears his mind.`,{s}); }
     if(mv.cond==='tome'){ m.dis=id; m.disN=2; }
     if(mv.cond==='stimulus'){ const q=S.sides[s].mons.filter((x,j)=>j!==S.sides[s].a&&x.hp>0&&x.hp<x.max).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0]; if(q){ q.hp=Math.min(q.max,q.hp+Math.round(q.max*.1)); ev(S,L,'heal',`${nm(q)} is stimulated from the bench.`,{s,bench:1}); } }
+    if(mv.cond==='garden'){ const q=bench(S,s).map(j=>S.sides[s].mons[j]).filter(x=>x.hp<x.max); if(q.length){ q.forEach(x=>x.hp=Math.min(x.max,x.hp+Math.round(x.max*.06))); ev(S,L,'heal','His friends rest in the Garden.',{s,bench:1}); } }
     if(mv.cond==='medic'&&S.sides[s].mons.some(x=>x.st&&x.hp>0)){ S.sides[s].mons.forEach(x=>x.st=null); ev(S,L,'cure',`${nm(m)} treats the whole team.`,{s}); }
     if(mv.cond==='dispel'&&(S.field||S.sides[0].hz||S.sides[1].hz)){ S.field=null; S.fieldN=0; S.sides[0].hz=S.sides[1].hz=0; ev(S,L,'field','The illusion lifts. The field and both sides are clear.',{s}); }
     if(mv.fld){ S.field=mv.fld; S.fieldN=5; ev(S,L,'field',`The ${FIELDS[mv.fld].n} dawns. ${FIELDS[mv.fld].b.join(' and ')} moves hit 25% harder.`,{s}); }
@@ -205,7 +225,7 @@ function useMove(S,L,s,i,to){
     if(mv.clr&&S.sides[s].hz){ S.sides[s].hz=0; ev(S,L,'hz',`The runaway ${S.sides[s].hzn||'trolley'} is stopped.`,{s}); }
   }
   if(f.hp>0&&!(mv.p&&(D==='occasion'||D==='silence'))&&(mv.foe||mv.st)&&rnd(S)*100<(mv.ch||100)*(abil(S,s)==='double'?2:1)){ if(mv.foe) boost(S,L,o,mv.foe,true); if(mv.st) inflict(S,L,o,mv.st,!mv.p); }
-  m.last=id; m.mask=(m.mask||0)|1<<i;
+  done();
   if(mv.phaze&&f.hp>0){ const c=bench(S,o); if(c.length){ leave(S,L,o,c[Math.floor(rnd(S)*c.length)]); return 'phazed'; } ev(S,L,'fail','But there is nowhere to send them.',{s}); }
   if(mv.piv&&m.hp>0&&to!=null&&S.sides[s].mons[to]&&S.sides[s].mons[to].hp>0&&to!==S.sides[s].a) leave(S,L,s,to);
 }
@@ -244,6 +264,8 @@ function step(S,A,log=true){
     if(m.hp>0&&a==='hand') heal(S,L,s,m.max/16,`${nm(m)} is helped by an Invisible Hand.`);
     if(m.hp>0&&a==='steady') for(const k in m.b) if(m.b[k]<0) m.b[k]++;
     if(m.hp>0&&a==='canon') heal(S,L,s,m.max*.05,`${nm(m)} takes his own medicine.`);
+    if(m.hp>0&&a==='ataraxia'&&!m.tookHit) heal(S,L,s,m.max*.1,`${nm(m)} enjoys the absence of pain.`);
+    if(m.hp>0&&a==='worstoff'){ const q=D.mons.filter(x=>x.hp>0).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0]; if(q===m) heal(S,L,s,m.max*.06,`${nm(m)}, now the worst off, recovers.`); else if(q.hp<q.max){ q.hp=Math.min(q.max,q.hp+Math.round(q.max*.06)); ev(S,L,'heal',`${nm(q)}, the worst off, recovers.`,{s,bench:1}); } }
     if(m.hp>0&&abil(S,1-s)==='trap'&&act(S,1-s).hp>0) hurt(S,L,s,m.max/24,`${nm(m)} goes hungry.`);
     if(m.hp>0&&a==='canon'&&m.st){ m.st=null; ev(S,L,'cure',`${nm(m)} prescribes himself a cure.`,{s}); }
     if(m.hp>0&&S.turn>=RESTLESS) hurt(S,L,s,m.max*(S.turn-RESTLESS+1)/16,`The audience is restless! ${nm(m)} is heckled.`);
