@@ -55,8 +55,8 @@ function showMon(id,pick,live,hz){ const r=BY[id], mx=[380,125,125,115], st=['HP
 const bio=id=>{ const b=typeof BIOS==='object'&&BIOS[id]; return b?`<div class="bio"><h3>Life</h3><p>${b[0]}</p><h3>Big idea</h3><p>${b[1]}</p><h3>Worth knowing</h3><p>${b[2]}</p></div>`:''; };
 const matchups=id=>{ const L=Object.keys(TYPES).map(t=>[t,eff(t,id)]), row=(n,f)=>{ const a=L.filter(f); return `<div><b>${n}</b> ${a.length?a.map(([t,e])=>`<span class="mu">${chip(t)} ${e>1?'+':'\u2212'}${Math.abs(pct(e)-100)}%</span>`).join(' '):'nothing'}</div>`; }; return `<div class="mus">${row('Takes more from',x=>x[1]>1.01)}${row('Takes less from',x=>x[1]<.99)}</div>`; };
 function typeGrid(){ const N=Object.keys(TYPES), up='+'+(pct(SE)-100)+'%', dn='\u2212'+(100-pct(NVE))+'%';
-  return `<p>Find the attacking type on the left, then read across to the type being hit.</p><p class="key"><span><i class="up">+</i>Strong, ${up} damage</span><span><i class="dn">\u2212</i>Weak, ${dn} damage</span></p>
-  <table class="tg"><thead><tr><td></td>${N.map(n=>`<th scope="col" style="background:${TYPES[n].c}"><span>${n}</span></th>`).join('')}</tr></thead><tbody>${N.map(a=>`<tr><th scope="row" style="background:${TYPES[a].c}">${a}</th>${N.map(d=>TYPES[a].strong[d]?`<td class="up" title="${a} is strong against ${d}" aria-label="Strong">+</td>`:TYPES[a].weak.includes(d)?`<td class="dn" title="${a} is weak against ${d}" aria-label="Weak">\u2212</td>`:'<td></td>').join('')}</tr>`).join('')}</tbody></table>
+  return `<p>Find the attacking type on the left, then read across to the type being hit.</p><p class="key"><span><i class="up">+</i>Super effective, ${up} damage</span><span><i class="dn">\u2212</i>Not very effective, ${dn} damage</span></p>
+  <table class="tg"><thead><tr><td></td>${N.map(n=>`<th scope="col" style="background:${TYPES[n].c}"><span>${n}</span></th>`).join('')}</tr></thead><tbody>${N.map(a=>`<tr><th scope="row" style="background:${TYPES[a].c}">${a}</th>${N.map(d=>TYPES[a].strong[d]?`<td class="up" title="${a} is super effective against ${d}" aria-label="Super effective">+</td>`:TYPES[a].weak.includes(d)?`<td class="dn" title="${a} is not very effective against ${d}" aria-label="Not very effective">\u2212</td>`:'<td></td>').join('')}</tr>`).join('')}</tbody></table>
   <p>Against a thinker with two types, both count.</p>`; }
 const MEANS={Reason:'Truths you can reach just by thinking.',Evidence:'Look, measure, test.',Logic:'Proofs, definitions, and what follows from what.',Faith:'Truths beyond proof.',Virtue:'Good character, trained by habit.',Power:'Who rules, and how.',Freedom:'Choose for yourself.',Doubt:'Question everything, including this.'};
 const whyList=()=>`<h3>What the types mean</h3><ul>${Object.keys(TYPES).map(n=>`<li>${chip(n)} ${MEANS[n]}</li>`).join('')}</ul><h3>Why they win</h3><ul>${Object.entries(TYPES).map(([n,t])=>`<li>${chip(n)} beats ${Object.entries(t.strong).map(([k,w])=>`${chip(k)} <span style="opacity:.8">(${w})</span>`).join(' and ')}.</li>`).join('')}</ul>`;
@@ -65,7 +65,7 @@ const tipsBtn=()=>`<button data-a="tips" aria-pressed="${!store.quiet}">Tips ${s
 function showHelp(){ open(`<div class="hd soc">${img('soc')}<div><h2 id="dlgt">How to play</h2><p>Notes from Socrates, who claims to know nothing.</p></div></div>
   <p class="big">Knock out all four rival thinkers before they knock out yours.</p>
   <ul class="how"><li><b>Attack or switch.</b> You get one per turn. The quicker mind usually speaks first.</li>
-  <li><b>Use the right idea.</b> Some types undo others, so look for moves marked <span class="se">Strong</span>. The % is about how much HP you'll take off.</li>
+  <li><b>Use the right idea.</b> Some types undo others, so look for moves marked <span class="se">Super effective</span>. The % is about how much HP you'll take off.</li>
   <li><b>Build up.</b> +1 Attack hits a third harder, +1 Defence takes a quarter less, +1 Speed is a third faster. Walk away and you lose it.</li>
   <li><b>Trouble their minds.</b> <i>Aporia</i> halves speed and can leave them lost for words. <i>Angst</i> weakens attacks and hurts every turn. <i>Slumber</i> is just sleep. Walking away cures none of them.</li>
   <li><b>Expect surprises.</b> Everyone has a special ability. Some moves start an age, and two types hit harder. From turn ${RESTLESS} the crowd turns on you both. I know how that ends.</li>
@@ -120,7 +120,7 @@ const ASK={
   status:v=>{ for(const s of [0,1]){ const m=v.sides[s].mons[v.sides[s].a]; if(m.hp>0&&m.st) return [`What is ${STATUS[m.st].n}?`,`Something ${BY[m.id].n} is suffering from. ${ail(m.id,m.st)}`]; } },
   age:v=>v.field&&['What is an age?',`It is the ${FIELDS[v.field].n}. For now, ${FIELDS[v.field].b.join(' and ')} moves hit 25% harder, for both sides. It fades after five turns, or when another age replaces it.`],
   hazard:v=>{ const d=v.sides.find(d=>d.hz); return d&&[`A runaway ${d.hz}?`,`It is loose on ${sideName(v.sides.indexOf(d))==='You'?'your':sideName(v.sides.indexOf(d))+"'s"} side. Anyone switching in there loses 1/8 of their max HP, so think before you switch.`]; },
-  strong:()=>!!$('.moves .se')&&['What is Strong?',"That move's type beats your foe's type, so it hits harder. Weak means the opposite. The type chart shows every match-up."],
+  strong:()=>!!$('.moves .se')&&['Super effective?',"That move's type beats your foe's type, so it hits harder. Not very effective means the opposite. The type chart shows every match-up."],
   crowd:()=>G.S.turn>=RESTLESS-3&&['Why hurry?',`From turn ${RESTLESS} the crowd grows restless and hurts both sides, more every turn. I have seen what a crowd can do.`],
 };
 function drawAsk(){ $('.ask')?.remove(); const q=G.ask, st=$('.stage'); if(!q||!st) return; const e=document.createElement('div'); e.className='ask'; e.setAttribute('role','status'); e.innerHTML=`<button data-a="ask">${img('soc')}<span>${q.q}</span></button><button data-a="unask" aria-label="Dismiss this tip">\u00d7</button>`; st.append(e); }
@@ -131,11 +131,15 @@ function anim(s,c){ const e=$('#m'+s); if(!e) return; e.classList.remove('in','u
 function fx(cls,html,s,css=''){ const e=document.createElement('div'), p=SPOT[s][G.bg]; e.className=cls; if(cls.startsWith('work')) css+=`top:${p[1]}%;`; e.innerHTML=html; e.style.cssText=(cls==='call'?'':`left:${p[0]}%;top:${p[1]-(s?20:24)}%;`)+css; $('#fx')?.append(e); setTimeout(()=>e.remove(),950*Math.max(1,pace())); }
 // Waits at the chosen speed. When watching, the pause button or any open card or chart holds the match.
 async function beat(ms,me){ await wait(skip?Math.min(ms,40):ms*pace()); while(G.mode==='watch'&&(dlg.open||G.held)&&run===me) await wait(120); return run===me; }
+// Battle wording players already know. Kept here, not in engine.js, so a wording change never needs a new online server.
+const SUPER="It's super effective!", POOR="It's not very effective...", CRIT='A critical hit!';
+const plain=x=>x==="It's not very persuasive..."?POOR:x==='A devastating point!'?CRIT:x;
+ABILITIES.best[1]=ABILITIES.best[1].replace('land a devastating point','land a critical hit');
 // Watching: one line per attack with the damage so far, in place of the separate strong/weak lines.
-const EFFECT=/^It's (super effective|not very persuasive)/;
-const hitLine=(l,m)=>`<b>${l.n}:</b> ${l.d} damage to ${short(m.id)}${l.h>1?` in ${l.h} hits`:''}${l.e>1.01?', <b class="s">strong</b>':l.e<.99?', weak':''}${l.c?'. A devastating point!':''}`;
+const EFFECT=x=>x===SUPER||x===POOR;
+const hitLine=(l,m)=>`<b>${l.n}:</b> ${l.d} damage to ${short(m.id)}${l.h>1?` in ${l.h} hits`:''}.${l.c?' '+CRIT:''}${l.e>1.01?` <b class="s">${SUPER}</b>`:l.e<.99?' '+POOR:''}`;
 async function play(L){ const me=run; busy=true; skip=false; const c0=$('#ctl'); if(c0&&G.mode!=='watch'){ c0.inert=true; c0.classList.add('off'); } let last=null; const T={use:750,hit:560,faint:850,in:620,start:300,rival:2300,note:0,out:420,over:500,abil:900};
-  const W=G.mode==='watch'; for(const [i,e] of L.entries()){ if(run!==me) return false; if(e.t) G.log.push(e.t); const s=e.s;
+  const W=G.mode==='watch'; for(const [i,e] of L.entries()){ if(run!==me) return false; if(e.t) e.t=plain(e.t); if(e.t) G.log.push(e.t); const s=e.s;
     if(e.k==='use'){ last={s,t:MOVES[e.mv].t,n:callIt(e.v.sides[s].mons[e.v.sides[s].a].id,e.mv),d:0,h:0,e:1,c:false}; anim(s,'use'+s); fx('call',callIt(e.v.sides[s].mons[e.v.sides[s].a].id,e.mv),s,`background:${TYPES[last.t].c}`); }
     if(e.k==='hit'){ const by=e.v.sides[1-s].mons[e.v.sides[1-s].a].id, k=(1-s)+by, t=G.tally[k]=G.tally[k]||{d:0,k:0}; t.d+=e.d; if(e.v.sides[s].mons[e.v.sides[s].a].hp<=0){ t.k++; (G.kos=G.kos||[]).push([k,e.v.sides[s].mons[e.v.sides[s].a].id]); } anim(s,'hit'); sfx(e.e>1.01?'sup':'hit'); fx('burst','',s,`border-color:${TYPES[last?.t||'Reason'].c}`); fx('pop',`-${e.d}`,s,e.e>1.01?'color:#ffd23f':''); }
     if(e.k==='chip'){ anim(s,'hit'); sfx('hit'); fx('pop',`-${e.d}`,s,'font-size:26px'); }
@@ -145,7 +149,7 @@ async function play(L){ const me=run; busy=true; skip=false; const c0=$('#ctl');
     paint(e.v);
     if(e.k==='in'){ const el=$('#m'+s), id=el.dataset.id, w=WORKS[id]; el.className='mon gone'; say(`From <b>${w[0]}</b>...`); fx('work',work(id)+`<span>${w[0]}</span>`,s); sfx('down'); if(!await beat(820,me)) return false; document.querySelectorAll('.work:not(.shut)').forEach(x=>x.remove()); fx('burst','',s,'border-color:#fff'); offstage[s]=false; el.className='mon'; anim(s,'in'); sfx('in'); }
     if(e.k==='faint'){ if(!await beat(450,me)) return false; fx('work shut',work($('#m'+s).dataset.id),s); }
-    if(W&&e.k==='note'&&EFFECT.test(e.t)) continue;
+    if(W&&e.k==='note'&&EFFECT(e.t)) continue;
     let w=T[e.k]??720; if(W&&e.k==='hit'&&last){ last.d+=e.d; last.h++; last.e=e.e; last.c=last.c||e.crit; say(hitLine(last,e.v.sides[s].mons[e.v.sides[s].a])); if(L[i+1]?.k!=='hit') w=1500; }
     else if(e.t) say(e.k==='note'?`<b>${e.t}</b>`:W&&e.k==='chip'?`${e.t} ${e.d} damage.`:e.t); if(w) await beat(w,me); }
   if(run!==me) return false; busy=false; return true; }
@@ -172,7 +176,7 @@ function gate(s){ const c=G.S.sides[s]; const o=document.createElement('div'); o
 function menu(s){ const S=G.S, m=act(S,s), f=act(S,1-s), L=legal(S,s), rep=S.phase==='replace', id=m.id; G.cur=s;
   say(pivot!=null?'Who comes in?':rep?`${G.mode==='two'?`Player ${s+1}: w`:'W'}ho speaks next?`:`${G.mode==='two'?`Player ${s+1}: w`:'W'}hat will ${BY[id].n} do?`);
   const mv=rep||pivot!=null?'':`<div class="moves">${BY[id].m.map((k,i)=>{ const q=MOVES[k], ok=L.some(a=>a.k==='m'&&a.i===i), r=q.p&&f.hp>0?damage(S,s,q,.94,false):null, d=r?Math.min(100,Math.round(r.x*mean(q)/f.max*100)):0;
-    return `<button data-a="move" data-i="${i}" ${ok?'':'disabled'} style="background:linear-gradient(${TYPES[q.t].c} 7px,var(--marble) 7px)"><span class="t"><b>${callIt(id,k)}</b></span><span class="m">${chip(q.t)}${r?`<b><span class="ab">about </span>${d}%</b>${r.e>1.01?'<span class="se">Strong</span>':r.e<.99?'<span class="nv">Weak</span>':''}`:''}${q.p&&S.field&&FIELDS[S.field].b.includes(q.t)?'<span class="ag">Age +25%</span>':''}${q.a&&q.a<100?`<span>${q.a}% to hit</span>`:''}${q.u?`<span>${q.u-(m.used[k]||0)} left</span>`:''}</span><small>${ok?moveText(q,id):'Not available this turn.'}</small></button>`; }).join('')}</div>`;
+    return `<button data-a="move" data-i="${i}" ${ok?'':'disabled'} style="background:linear-gradient(${TYPES[q.t].c} 7px,var(--marble) 7px)"><span class="t"><b>${callIt(id,k)}</b></span><span class="m">${chip(q.t)}${r?`<b><span class="ab">about </span>${d}%</b>${r.e>1.01?'<span class="se">Super effective</span>':r.e<.99?'<span class="nv">Not very effective</span>':''}`:''}${q.p&&S.field&&FIELDS[S.field].b.includes(q.t)?'<span class="ag">Age +25%</span>':''}${q.a&&q.a<100?`<span>${q.a}% to hit</span>`:''}${q.u?`<span>${q.u-(m.used[k]||0)} left</span>`:''}</span><small>${ok?moveText(q,id):'Not available this turn.'}</small></button>`; }).join('')}</div>`;
   const B=S.sides[s].mons.map((x,i)=>[x,i]).filter(([,i])=>i!==S.sides[s].a);
   ctl(mv+`<div class="benchw"><h3>${mv?'Or switch to':'Send in'}</h3><div class="bench ${mv?'':'pick'}" style="grid-template-columns:repeat(${B.length+(pivot!=null?1:0)},1fr)">${B.map(([x,i])=>`<button data-a="switch" data-i="${i}" ${x.hp>0?'':'disabled'}>${img(x.id)}<span>${short(x.id)}</span><span class="types">${chips(x.id)}</span><span class="hp ${x.hp<=x.max/4?'low':x.hp<=x.max/2?'mid':''}"><i style="width:${x.hp/x.max*100}%"></i></span></button>`).join('')}${pivot!=null?'<button data-a="unpivot">Cancel</button>':''}</div></div>`); askNew(); }
 function commit(a){ const s=G.cur; pivot=null; if(G.mode==='net'){ if(!NET.up) return say('Reconnecting. Try that again in a moment.'); G.net.acted=true; NET.send({t:'act',n:G.net.n,a}); return netNext(); } G.pend[s]=a; next(); }
