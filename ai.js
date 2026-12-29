@@ -66,7 +66,9 @@ const urge=(S,s,A,r,T=1)=>A.length<2?[1]:rate(NET,r[1+s],options(S,s,A).map(spar
 function draw(z,r){ let c=0; while(c<z.length-1&&(r-=z[c])>0) c++; return c; }
 function imagine(C,s,n){ for(let k=0;k<n&&C.phase!=='over';k++){ const r=read(C); step(C,[0,1].map(x=>{ const A=legal(C,x); return A.length?A[A.length<2?0:draw(urge(C,x,A,r),rnd(C))]:null; }),false); }
   if(C.phase==='over') return C.winner===s?1:C.winner<0?.5:0; const r=read(C), v=chance(NET,r[0],r[1],r[2]); return s?1-v:v; }
-function plan(S,s,o,R=Math.random){ const A=legal(S,s); if(A.length<2) return A[0]; const B=legal(S,1-s), r=read(S), pa=urge(S,s,A,r), pb=B.length?urge(S,1-s,B,r):[1];
+// Nobody rests at full health with nothing to cure.
+function sane(S,s){ const A=legal(S,s), m=act(S,s); if(S.phase!=='choose'||m.hp<m.max||m.st) return A; const Z=A.filter(a=>{ if(a.k!=='m') return true; const v=MOVES[BY[m.id].m[a.i]]; return !v.heal||v.p; }); return Z.length?Z:A; }
+function plan(S,s,o,R=Math.random){ const A=sane(S,s); if(A.length<2) return A[0]; const B=legal(S,1-s), r=read(S), pa=urge(S,s,A,r), pb=B.length?urge(S,1-s,B,r):[1];
   if(!o.rounds) return A[o.T?draw(urge(S,s,A,r,o.T),R()):pa.indexOf(Math.max(...pa))];
   let live=A.map((a,i)=>({a,p:pa[i],t:0,n:0})).sort((x,y)=>y.p-x.p).slice(0,o.width||9); // Switching has to earn its place, above all straight after coming in, or near ties turn into two sides swapping back and forth.
   const shy=a=>a.k==='s'&&S.phase==='choose'?(!act(S,s).last&&S.turn>1?o.again||0:o.move||0):0, val=x=>x.t/x.n+o.trust*Math.log(x.p+.002)-shy(x.a);
@@ -87,4 +89,4 @@ function draftPair(){ const T=[[],[]]; for(const s of [0,1,1,0,0,1,1,0]){ const 
 // Used by the online server to move for someone who has run out of time.
 const instinct=(S,s)=>plan(S,s,{T:.5});
 return {LEVELS,choose,pickTeam,draftPair,instinct}; })();
-const BRAIN='4234df'; // which version of the computer player
+const BRAIN='5a392e'; // which version of the computer player
