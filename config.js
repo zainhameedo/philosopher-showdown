@@ -1,2 +1,2 @@
 // Built for the public site.
-window.SHOWDOWN={server:null,url:'https://zainhameedo.com/philosopher-showdown/'};
+window.SHOWDOWN={server:'wss://philosopher-showdown.zainhamedo.workers.dev/ws',url:'https://zainhameedo.com/philosopher-showdown/'};
