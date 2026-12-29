@@ -180,3 +180,11 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 .tg .up,.key .up{background:var(--good);color:#fff}.tg .dn,.key .dn{background:#f6c3b8;color:#7d1a0d}
 .tg tbody tr:hover td:not(.up):not(.dn){background:var(--stone)}
 @media(max-width:640px){.plate .who{font-size:20px}.dots button{width:44px;height:38px;margin:-6px 0}.dots .now,.dots button:hover{padding:6px 2px}.tg{border-spacing:2px}.tg thead td{width:74px}.tg th{font-size:13px;padding:0 4px}}
+
+.menu.six{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.menu.six{grid-template-columns:1fr 1fr}}
+.slow .call,.slow .pop{animation-duration:1.6s}.slow .work img{animation-duration:1.45s}.slow .work.shut img{animation-duration:.9s}.slow .burst,.slow .mon img{animation-duration:.7s}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duel section{background:var(--marble);border:3px solid var(--ink);border-radius:12px;padding:10px 12px;min-width:0}.duel h3{font-size:20px;margin:0}.duel p{margin:0 0 8px;font-weight:700}
+.duel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.duel li{border:2px solid var(--stone);border-left:8px solid var(--stone);border-radius:7px;padding:5px 8px;line-height:1.2;overflow-wrap:anywhere}.duel li.on{background:#ffd23f;border-color:var(--ink);font-weight:700}
+.duel .line{grid-template-columns:1fr 1fr;margin-top:8px}.duel .line li{border:0;padding:0;text-align:center;font-weight:700}.duel .line img{display:block;height:64px;margin:0 auto;max-width:100%;object-fit:contain}
+@media(max-width:640px){.duel{gap:8px}.duel section{padding:7px 8px}.duel li{font-size:14px;padding:4px 6px}.duel .line img{height:52px}}
+.res .pic h2.long{font-size:clamp(20px,6.6vw,46px);white-space:nowrap}

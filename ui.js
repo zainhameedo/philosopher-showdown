@@ -10,7 +10,8 @@ const IDS=ROSTER.map(r=>r.id), ROLES=[...new Set(ROSTER.map(r=>r.role))];
 const born=y=>{ const n=+y.match(/\d+/)[0]*(/th c/.test(y)?100:1); return /BC/.test(y)?-n:n; }, ERA=ROSTER.slice().sort((a,b)=>born(a.yrs)-born(b.yrs)); // oldest first in the picker
 const store=(()=>{ try{ return JSON.parse(localStorage.getItem('showdown')||'{}'); }catch{ return {}; } })();
 const save=()=>{ try{ localStorage.setItem('showdown',JSON.stringify(store)); }catch{} };
-store.team=(store.team||[]).filter(i=>BY[i]).slice(0,4); store.badges=store.badges||[]; if(store.sound===undefined) store.sound=true;
+store.team=(store.team||[]).filter(i=>BY[i]).slice(0,4); store.badges=store.badges||[]; if(store.sound===undefined) store.sound=true; if(!['slow','normal','fast'].includes(store.speed)) store.speed=store.fast?'fast':'normal'; delete store.fast;
+const PACE={slow:1.8,normal:1,fast:.5}, pace=()=>PACE[store.speed];
 const LVN={easy:LEVELS.easy.n,mid:LEVELS.mid.n,hard:LEVELS.hard.n}, LVT={easy:'Easy',mid:'Medium',hard:'Hard'};
 // G is the whole session: plain JSON, so a page reload can pick a match up again.
 let G={scr:'home',mode:'ai',teams:[store.team.slice(),[]],who:0,gym:null,lv:store.lv||'mid',S:null,pend:null,tally:{},log:[],bg:0,f:null}, busy=false, skip=false, pivot=null, run=0;
@@ -67,10 +68,11 @@ function showLog(){ open(`<h2 id="dlgt">What has been said</h2><div class="logl"
 function show(scr){ G.scr=scr; run++; busy=false; pivot=null; ({home,pick,schools,battle:battleUI,result,lobby,waiting})[scr](); scrollTo(0,0); if(scr!=='battle') $('h1,h2')?.focus({preventScroll:true}); }
 function home(){ G.S=null; if(NET.ok&&booted) netOff(); music('title'); const r=RIVALS[Math.random()*RIVALS.length|0], bg=Math.random()*4|0;
   app.innerHTML=`<section class="hero" style="background-image:url(art/bg${bg}.jpg)"><h1 tabindex="-1">Philosopher Showdown</h1>${img(r[0],0,'l')}${img(r[1],0,'r')}<p><b>${BY[r[0]].n} vs ${BY[r[1]].n}.</b> ${r[2]}</p></section>
-  <div class="wrap"><div class="menu ${NET.ok?'five':''}"><button class="go" data-a="quick"><b>Quick match</b><span>Random teams. Start arguing now.</span></button>
+  <div class="wrap"><div class="menu ${NET.ok?'six':'five'}"><button class="go" data-a="quick"><b>Quick match</b><span>Random teams. Start arguing now.</span></button>
   <button data-a="build"><b>Build a team</b><span>Choose 4 of ${ROSTER.length} thinkers.</span></button>
   <button data-a="schools"><b>Ten schools</b><span>${store.badges.length} of 10 badges won.</span></button>
-  <button data-a="two"><b>Two players</b><span>Same screen, one winner.</span></button>${NET.ok?`<button data-a="online"><b>Play online</b><span>Invite a friend, or join a public game.</span></button>`:''}</div>
+  <button data-a="two"><b>Two players</b><span>Same screen, one winner.</span></button>
+  <button data-a="watch"><b>Watch AI vs AI</b><span>They pick teams and fight. You sit back.</span></button>${NET.ok?`<button data-a="online"><b>Play online</b><span>Invite a friend, or join a public game.</span></button>`:''}</div>
   <div class="foot"><button data-a="help">How to play</button>${soundBtn()}</div></div>`; }
 function pick(){ music('title'); const w=G.who, two=G.mode==='two';
   app.innerHTML=`<div class="wrap"><div class="bar"><button data-a="${G.mode==='net'?'online':'home'}">Back</button><h2 tabindex="-1">${G.mode==='net'?(G.net.join?`Your team for game ${G.net.join}`:'Your team for this game'):two?`Player ${w+1}, pick four`:G.gym?`Your team for ${GYMS[G.gym].n}`:'Pick four thinkers'}</h2>${G.mode==='ai'?`<label>Opponent <select id="lv">${Object.keys(LVN).map(k=>`<option value="${k}" ${k===G.lv?'selected':''}>${LVN[k]} (${LVT[k].toLowerCase()})</option>`).join('')}</select></label>`:''}</div>
@@ -83,23 +85,25 @@ function schools(){ music('title'); app.innerHTML=`<div class="wrap"><div class=
 
 const rand=(not=[])=>{ const a=IDS.filter(i=>!not.includes(i)),o=[]; while(o.length<4) o.push(a.splice(Math.random()*a.length|0,1)[0]); return o; };
 function start(){ const g=G.gym&&GYMS[G.gym]; if(g) G.teams[1]=g.team.slice(); G.bg=g?g.bg:Math.random()*4|0;
-  const {S,log}=newBattle(G.teams[0],G.teams[1],Math.random()*2**32|0); Object.assign(G,{S,pend:null,tally:{},log:['#Turn 1']}); show('battle'); document.querySelectorAll('.mon').forEach(m=>m.classList.add('gone')); music(g&&g.lv==='hard'?'boss':'battle'); G.view=null; play(log).then(next); }
+  const {S,log}=newBattle(G.teams[0],G.teams[1],Math.random()*2**32|0); Object.assign(G,{S,pend:null,tally:{},log:['#Turn 1']}); show('battle'); document.querySelectorAll('.mon').forEach(m=>m.classList.add('gone')); music(g&&g.lv==='hard'?'boss':'battle'); G.view=null; if(G.mode==='watch') ctl(lineups()); play(log).then(next); }
 
 // ---------- battle
 const left=n=>`${n} turn${n===1?'':'s'} left`, fieldTip=(k,n)=>`${FIELDS[k].b.join(' and ')} moves hit 25% harder, for both sides. ${left(n)[0].toUpperCase()+left(n).slice(1)}.`;
 const TROLLEY='Anyone switching in on this side loses 1/8 of their max HP.', boostTip=(k,n)=>`${SN[k]} is ${n>0?'raised':'lowered'} by ${Math.abs(n)} stage${Math.abs(n)===1?'':'s'} (${Math.round(stage(n)*100)}% of normal). Resets on switching out.`;
 const SPOT=[[[29.3,85],[27.7,83.5],[26.2,84],[29.5,82]],[[71.4,65],[77.5,56],[71.6,62.5],[70.5,61.5]]];
-const lvOf=()=>G.gym?GYMS[G.gym].lv:G.lv, sideName=s=>G.mode==='net'?(s?G.net.opp:'You'):G.mode==='two'?`Player ${s+1}`:s?(G.gym?GYMS[G.gym].n:LVN[G.lv]):'You';
-function battleUI(){ app.innerHTML=`<div class="battle"><h2 tabindex="-1" style="position:absolute;opacity:0;pointer-events:none">Battle</h2><div class="stagew"><div class="plate p1" data-a="look" data-s="1"></div><div class="stage" data-a="skip" style="background-image:url(art/bg${G.bg}.jpg)"><div class="mon" id="m1"></div><div class="mon" id="m0"></div><div id="fx"></div></div><div class="plate p0" data-a="look" data-s="0"></div></div><div class="side"><div class="msg" aria-live="polite"><span id="msg"></span><span id="clock" aria-hidden="true"></span></div><div id="ctl"></div>
-  <div class="tools"><button data-a="speed">Speed: ${store.fast?'fast':'normal'}</button><button data-a="log">Log</button><button data-a="types">Type chart</button>${soundBtn()}<button data-a="quit">Leave</button></div></div></div>`; paint(view(G.S),true); }
+const lvOf=()=>G.gym?GYMS[G.gym].lv:G.lv, teamName=s=>`Team ${short(G.teams[s][0])}`, sideName=s=>G.mode==='watch'?teamName(s):G.mode==='net'?(s?G.net.opp:'You'):G.mode==='two'?`Player ${s+1}`:s?(G.gym?GYMS[G.gym].n:LVN[G.lv]):'You';
+function battleUI(){ app.innerHTML=`<div class="battle ${store.speed}"><h2 tabindex="-1" style="position:absolute;opacity:0;pointer-events:none">Battle</h2><div class="stagew"><div class="plate p1" data-a="look" data-s="1"></div><div class="stage" data-a="skip" style="background-image:url(art/bg${G.bg}.jpg)"><div class="mon" id="m1"></div><div class="mon" id="m0"></div><div id="fx"></div></div><div class="plate p0" data-a="look" data-s="0"></div></div><div class="side"><div class="msg" aria-live="polite"><span id="msg"></span><span id="clock" aria-hidden="true"></span></div><div id="ctl"></div>
+  <div class="tools"><button data-a="speed">Speed: ${store.speed}</button><button data-a="log">Log</button><button data-a="types">Type chart</button>${soundBtn()}<button data-a="quit">Leave</button></div></div></div>`; paint(view(G.S),true); }
 function paint(v,force){ const old=G.view; G.view=v; [0,1].forEach(s=>{ const d=v.sides[s], m=d.mons[d.a], el=$('#m'+s); if(!el) return; const p=SPOT[s][G.bg];
     if(force||el.dataset.id!==m.id){ el.dataset.id=m.id; el.className='mon'; el.innerHTML=img(m.id,!s); el.style.cssText=`left:${p[0]}%;top:${p[1]}%;height:${s?43:55}%`; } el.classList.toggle('gone',m.hp<=0&&force===true);
     const f=m.hp/m.max, pl=$('.p'+s), h=`<span class="nm"><button class="who" data-a="look" data-s="${s}" data-tip="${ABILITIES[BY[m.id].ab][0]}: ${ABILITIES[BY[m.id].ab][1]}">${BY[m.id].n}</button>${chips(m.id)}</span><span class="hp ${f<=.25?'low':f<=.5?'mid':''}"><i style="width:${f*100}%"></i></span><span class="sub">${m.hp}/${m.max}${m.st?`<span class="st" data-tip="${STATUS[m.st].n}: ${STATUS[m.st].d}">${STATUS[m.st].n}</span>`:''}${Object.entries(m.b).filter(x=>x[1]).map(([k,n])=>`<b data-tip="${boostTip(k,n)}">${{atk:'Atk',def:'Def',spe:'Spe'}[k]} ${n>0?'+':''}${n}</b>`).join(' ')}${d.hz?`<b data-tip="${TROLLEY}">Trolley</b>`:''}<span class="dots" role="group" aria-label="${sideName(s)}: ${d.mons.filter(x=>x.hp>0).length} of 4 left">${d.mons.map((x,i)=>{ const t=`${BY[x.id].n}${x.hp>0?`, ${pct(x.hp/x.max)}% HP`:', knocked out'}`; return `<button data-a="mate" data-s="${s}" data-i="${i}" data-tip="${t}" aria-label="${t}" class="${i===d.a?'now':''}">${work(x.id,x.hp>0?'':'x')}</button>`; }).join('')}</span></span>`; if(pl._h!==h) pl.innerHTML=pl._h=h; });
   const fx=$('.stage'); if(!fx) return; let b=$('.field'); if(v.field){ if(!b){ b=document.createElement('button'); b.className='field'; b.dataset.a='field'; fx.append(b); } b.dataset.tip=fieldTip(v.field,v.fieldN); b.innerHTML=`<b>${FIELDS[v.field].n}</b><span>${FIELDS[v.field].b.join(' and ')} +25%, ${left(v.fieldN)}</span>`; } else b?.remove(); }
 const say=t=>{ const e=$('#msg'); if(e) e.innerHTML=t; };
 function anim(s,c){ const e=$('#m'+s); if(!e) return; e.classList.remove('in','use0','use1','hit','glow','sad','ret'); void e.offsetWidth; e.classList.add(c); }
-function fx(cls,html,s,css=''){ const e=document.createElement('div'), p=SPOT[s][G.bg]; e.className=cls; if(cls.startsWith('work')) css+=`top:${p[1]}%;`; e.innerHTML=html; e.style.cssText=(cls==='call'?'':`left:${p[0]}%;top:${p[1]-(s?20:24)}%;`)+css; $('#fx')?.append(e); setTimeout(()=>e.remove(),950); }
-async function play(L){ const me=run; busy=true; skip=false; const c0=$('#ctl'); if(c0){ c0.inert=true; c0.classList.add('off'); } let last=null; const T={use:750,hit:560,faint:850,in:620,start:300,rival:2300,note:0,out:420,over:500,abil:900};
+function fx(cls,html,s,css=''){ const e=document.createElement('div'), p=SPOT[s][G.bg]; e.className=cls; if(cls.startsWith('work')) css+=`top:${p[1]}%;`; e.innerHTML=html; e.style.cssText=(cls==='call'?'':`left:${p[0]}%;top:${p[1]-(s?20:24)}%;`)+css; $('#fx')?.append(e); setTimeout(()=>e.remove(),950*Math.max(1,pace())); }
+// Waits at the chosen speed. When watching, an open card or chart also holds the match.
+async function beat(ms,me){ await wait(skip?Math.min(ms,40):ms*pace()); while(G.mode==='watch'&&dlg.open&&run===me) await wait(120); return run===me; }
+async function play(L){ const me=run; busy=true; skip=false; const c0=$('#ctl'); if(c0&&G.mode!=='watch'){ c0.inert=true; c0.classList.add('off'); } let last=null; const T={use:750,hit:560,faint:850,in:620,start:300,rival:2300,note:0,out:420,over:500,abil:900};
   for(const e of L){ if(run!==me) return false; if(e.t) G.log.push(e.t); const s=e.s;
     if(e.k==='use'){ last={s,t:MOVES[e.mv].t}; anim(s,'use'+s); fx('call',MOVES[e.mv].n,s,`background:${TYPES[last.t].c}`); }
     if(e.k==='hit'){ const by=e.v.sides[1-s].mons[e.v.sides[1-s].a].id, k=(1-s)+by, t=G.tally[k]=G.tally[k]||{d:0,k:0}; t.d+=e.d; if(e.v.sides[s].mons[e.v.sides[s].a].hp<=0) t.k++; anim(s,'hit'); sfx(e.e>1.01?'sup':'hit'); fx('burst','',s,`border-color:${TYPES[last?.t||'Reason'].c}`); fx('pop',`-${e.d}`,s,e.e>1.01?'color:#ffd23f':''); }
@@ -108,13 +112,24 @@ async function play(L){ const me=run; busy=true; skip=false; const c0=$('#ctl');
     if(e.k==='faint'){ anim(s,'faint'); sfx('faint'); }
     if(e.k==='out'){ anim(s,'ret'); sfx('down'); }
     paint(e.v);
-    if(e.k==='in'){ const el=$('#m'+s), id=el.dataset.id, w=WORKS[id]; el.className='mon gone'; say(`From <b>${w[0]}</b>...`); fx('work',work(id)+`<span>${w[0]}</span>`,s); sfx('down'); await wait(skip?40:store.fast?480:820); if(run!==me) return false; document.querySelectorAll('.work:not(.shut)').forEach(x=>x.remove()); fx('burst','',s,'border-color:#fff'); el.className='mon'; anim(s,'in'); sfx('in'); }
-    if(e.k==='faint'){ await wait(skip?20:store.fast?250:450); if(run!==me) return false; fx('work shut',work($('#m'+s).dataset.id),s); }
-    if(e.t) say(e.k==='note'?`<b>${e.t}</b>`:e.t); const w=T[e.k]??720; if(w) await wait(skip?40:store.fast?w*.5:w); }
+    if(e.k==='in'){ const el=$('#m'+s), id=el.dataset.id, w=WORKS[id]; el.className='mon gone'; say(`From <b>${w[0]}</b>...`); fx('work',work(id)+`<span>${w[0]}</span>`,s); sfx('down'); if(!await beat(820,me)) return false; document.querySelectorAll('.work:not(.shut)').forEach(x=>x.remove()); fx('burst','',s,'border-color:#fff'); el.className='mon'; anim(s,'in'); sfx('in'); }
+    if(e.k==='faint'){ if(!await beat(450,me)) return false; fx('work shut',work($('#m'+s).dataset.id),s); }
+    if(e.t) say(e.k==='note'?`<b>${e.t}</b>`:e.t); const w=T[e.k]??720; if(w) await beat(w,me); }
   if(run!==me) return false; busy=false; return true; }
 const ctl=h=>{ const c=$('#ctl'); if(c){ c.innerHTML=h; c.inert=false; c.classList.remove('off'); } };
-const human=s=>!s||G.mode==='two';
-function next(ok=true){ if(ok===false||G.scr!=='battle') return; if(G.mode==='net') return netNext(); const S=G.S; if(S.phase==='over') return finish();
+const human=s=>G.mode!=='watch'&&(!s||G.mode==='two');
+// Watching: two computer players draft in turn, then fight at the chosen speed.
+function draft(){ const T=[[],[]], all=()=>T.flat(), best=(a,b)=>Math.max(...BY[a].t.map(t=>eff(t,b)));
+  for(const s of [0,1,1,0,0,1,1,0]){ const own=T[s], foe=T[1-s], seen=new Set(own.flatMap(i=>BY[i].t));
+    const val=i=>foe.reduce((v,f)=>v+best(i,f)-best(f,i),0)+.35*BY[i].t.filter(t=>!seen.has(t)).length-(own.some(o=>BY[o].role===BY[i].role)?.3:0);
+    own.push(IDS.filter(i=>!all().includes(i)).sort(()=>Math.random()-.5).slice(0,12).sort((a,b)=>val(b)-val(a))[0]); } return T; }
+const lineups=()=>`<div class="duel">${[0,1].map(s=>`<section class="s${s}"><h3>${teamName(s)}</h3><ul class="line">${G.teams[s].map(i=>`<li>${img(i)}<span>${short(i)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
+function duel(A){ const S=G.S; ctl(`<div class="duel">${[0,1].map(s=>{ const d=S.sides[s], m=act(S,s), a=A?.[s], to=a?.to!=null?short(d.mons[a.to].id):'', sw=a?.k==='s';
+  return `<section class="s${s}"><h3>${teamName(s)}</h3><p>${BY[m.id].n}</p><ul>${BY[m.id].m.map((k,i)=>`<li class="${a?.k==='m'&&a.i===i?'on':''}" style="border-left-color:${TYPES[MOVES[k].t].c}">${MOVES[k].n}</li>`).join('')}<li class="${sw?'on':''}">${sw?(S.phase==='replace'?'Send in ':'Switch to ')+to:'Switch'}</li></ul></section>`; }).join('')}</div>`); }
+async function watchNext(){ const S=G.S, me=run, rep=S.phase==='replace'; skip=false; duel(); say(rep?'Who speaks next?':'Both sides are thinking...');
+  if(!await beat(rep?350:800,me)) return; const A=[0,1].map(s=>legal(S,s).length?choose(S,s,'hard'):null); duel(A); if(!await beat(rep?500:1000,me)) return;
+  const t=S.turn, L=step(S,A); if(!await play(L)) return; if(S.turn!==t) G.log.push('#Turn '+S.turn); next(); }
+function next(ok=true){ if(ok===false||G.scr!=='battle') return; if(G.mode==='net') return netNext(); const S=G.S; if(S.phase==='over') return finish(); if(G.mode==='watch') return watchNext();
   G.pend=G.pend||[null,null]; const s=[0,1].find(x=>human(x)&&!G.pend[x]&&legal(S,x).length); if(s!==undefined) return (G.mode==='two'&&(S.phase==='choose'||S.need[0]&&S.need[1])?gate:menu)(s);
   if(!human(1)&&!G.pend[1]&&legal(S,1).length) G.pend[1]=choose(S,1,lvOf());
   const A=G.pend, t=S.turn; G.pend=null; const L=step(S,A);
@@ -134,9 +149,9 @@ function finish(){ const w=G.S.winner, best=Object.entries(G.tally).filter(([k])
 // The address to put in shared results: the permanent one if set, else this page's own when it is a real public site.
 const gameUrl=()=>{ const f=window.SHOWDOWN?.url; if(f) return f; if(window.claude||location.protocol!=='https:'||/claude/.test(location.hostname)) return ''; return location.origin+location.pathname.replace(/index\.html$/,''); };
 function shareText(){ const r=G.res, m=BY[r.id].n, foe=G.mode==='net'?G.net.opp:G.mode==='two'?'my friend':G.gym?GYMS[G.gym].n:'the computer', n=t=>t.map(i=>BY[i].n).join(', ');
-  return r.w<0?`Philosopher Showdown: a draw after ${r.turns} turns. Nobody won the argument.`:G.mode==='two'?`Philosopher Showdown: Player ${r.w+1} won in ${r.turns} turns. ${m} did ${r.d} damage with ${r.k} knockouts.`:r.w===0?`I beat ${foe} in Philosopher Showdown in ${r.turns} turns.\n\nMVP: ${m}, ${r.d} damage, ${r.k} knockouts.\nMy team: ${n(G.teams[0])}`:`I lost an argument to ${m} in Philosopher Showdown. ${r.d} damage, ${r.k} knockouts.`; }
-function result(){ const r=G.res, S=G.S, won=r.w===0||G.mode==='two', left=S.sides.map(d=>d.mons), row=s=>`<div>${sideName(s)}<div>${left[s].map(m=>img(m.id,0,m.hp>0?'':'x')).join('')}</div></div>`; music(r.w>=0&&won?'victory':'title');
-  app.innerHTML=`<div class="res"><div class="sheet"><div class="pic" style="background-image:url(art/bg${G.bg}.jpg)"><h2 tabindex="-1">${r.w<0?'A draw!':G.mode==='two'?`Player ${r.w+1} wins!`:r.w?'Refuted!':'Q.E.D.'}</h2>${img(r.id)}</div><div class="in">${G.net.why&&G.mode==='net'?`<p style="text-align:center">${WHY[G.net.why]?.(G.net.opp)||''}</p>`:''}<p class="mvp">${BY[r.id].n}: ${r.d} damage, ${r.k} knockout${r.k===1?'':'s'}</p>${r.neu?`<p style="text-align:center"><span class="won" style="float:none">You earned the ${GYMS[G.gym].badge} Badge</span></p>`:''}<div class="vs">${row(0)}<span class="big" style="font-size:26px">vs</span>${row(1)}</div><p class="tag"><b>Philosopher Showdown</b><span>${r.turns} turns</span></p></div></div>
+  return r.w<0?`Philosopher Showdown: a draw after ${r.turns} turns. Nobody won the argument.`:G.mode==='watch'?`Philosopher Showdown: ${teamName(r.w)} beat ${teamName(1-r.w)} in ${r.turns} turns.\n\nMVP: ${m}, ${r.d} damage, ${r.k} knockouts.\nWinning team: ${n(G.teams[r.w])}`:G.mode==='two'?`Philosopher Showdown: Player ${r.w+1} won in ${r.turns} turns. ${m} did ${r.d} damage with ${r.k} knockouts.`:r.w===0?`I beat ${foe} in Philosopher Showdown in ${r.turns} turns.\n\nMVP: ${m}, ${r.d} damage, ${r.k} knockouts.\nMy team: ${n(G.teams[0])}`:`I lost an argument to ${m} in Philosopher Showdown. ${r.d} damage, ${r.k} knockouts.`; }
+function result(){ const r=G.res, S=G.S, won=r.w===0||G.mode==='two'||G.mode==='watch', left=S.sides.map(d=>d.mons), row=s=>`<div>${sideName(s)}<div>${left[s].map(m=>img(m.id,0,m.hp>0?'':'x')).join('')}</div></div>`; music(r.w>=0&&won?'victory':'title');
+  app.innerHTML=`<div class="res"><div class="sheet"><div class="pic" style="background-image:url(art/bg${G.bg}.jpg)"><h2 tabindex="-1" class="${G.mode==='watch'&&r.w>=0?'long':''}">${r.w<0?'A draw!':G.mode==='watch'?`${teamName(r.w)} wins!`:G.mode==='two'?`Player ${r.w+1} wins!`:r.w?'Refuted!':'Q.E.D.'}</h2>${img(r.id)}</div><div class="in">${G.net.why&&G.mode==='net'?`<p style="text-align:center">${WHY[G.net.why]?.(G.net.opp)||''}</p>`:''}<p class="mvp">${BY[r.id].n}: ${r.d} damage, ${r.k} knockout${r.k===1?'':'s'}</p>${r.neu?`<p style="text-align:center"><span class="won" style="float:none">You earned the ${GYMS[G.gym].badge} Badge</span></p>`:''}<div class="vs">${row(0)}<span class="big" style="font-size:26px">vs</span>${row(1)}</div><p class="tag"><b>Philosopher Showdown</b><span>${r.turns} turns</span></p></div></div>
   <div class="foot" style="margin-top:26px">${G.mode==='net'?rematchBtn():'<button class="go" data-a="again">Rematch</button>'}${G.gym?'<button data-a="schools">Schools</button>':'<button data-a="fresh">New teams</button>'}<button data-a="copy">Copy result</button><a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(shareText())}${gameUrl()?`&url=${encodeURIComponent(gameUrl())}`:''}">Post on X</a><button data-a="home">Home</button></div></div>`; }
 
 // ---------- online play
@@ -183,6 +198,7 @@ const DO={
   copylink(b){ navigator.clipboard?.writeText(invite(G.net.code)).then(()=>b.textContent='Copied',()=>getSelection().selectAllChildren($('#link'))); }, sharelink(){ navigator.share({title:'Philosopher Showdown',text:`Debate me. Game code: ${G.net.code}`,url:invite(G.net.code)}).catch(()=>{}); },
   home:()=>show('home'), help:showHelp, close:()=>dlg.close(), log:showLog, info:b=>showMon(b.dataset.id,true),
   quick(){ G.mode='ai'; G.gym=null; G.teams[0]=rand(); G.teams[1]=rand(G.teams[0]); G.quick=1; start(); },
+  watch(){ G.mode='watch'; G.gym=null; G.teams=draft(); start(); },
   build(){ G.mode='ai'; G.gym=null; G.who=0; G.f=null; G.quick=0; G.teams[0]=store.team.slice(); show('pick'); }, schools:()=>show('schools'),
   two(){ G.mode='two'; G.gym=null; G.who=0; G.f=null; G.quick=0; G.teams=[store.team.slice(),[]]; show('pick'); },
   gym(b){ G.mode='gym'; G.gym=b.dataset.k; G.who=0; G.f=null; G.quick=0; G.teams[0]=store.team.slice(); show('pick'); },
@@ -190,16 +206,16 @@ const DO={
   toggle(b){ const t=G.teams[G.who], i=t.indexOf(b.dataset.id); if(i>=0) t.splice(i,1); else if(t.length<4) t.push(b.dataset.id); else { document.querySelector('.slots').animate?.([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],160); return; } if(!G.who){ store.team=t.slice(); save(); } if(dlg.open) dlg.close(); tray(); },
   random(){ G.teams[G.who]=rand(); if(!G.who){ store.team=G.teams[0].slice(); save(); } tray(); },
   fight(){ if(G.mode==='net'){ $('[data-a=fight]').disabled=true; return NET.send(G.net.join?{t:'join',code:G.net.join,team:G.teams[0]}:{t:'host',pub:G.net.pub,team:G.teams[0]}); } if(G.mode==='two'&&!G.who){ G.who=1; G.f=null; return show('pick'); } if(G.mode==='ai') G.teams[1]=rand(G.teams[0]); start(); },
-  again(){ if(G.mode!=='net') return start(); G.net.again='asked'; NET.send({t:'again'}); drawAgain(); }, fresh(){ if(G.mode==='net') return DO.online(); if(G.mode==='two') return DO.two(); if(G.quick) G.teams[0]=rand(); else return DO.build(); G.teams[1]=rand(G.teams[0]); start(); },
+  again(){ if(G.mode!=='net') return start(); G.net.again='asked'; NET.send({t:'again'}); drawAgain(); }, fresh(){ if(G.mode==='net') return DO.online(); if(G.mode==='two') return DO.two(); if(G.mode==='watch') return DO.watch(); if(G.quick) G.teams[0]=rand(); else return DO.build(); G.teams[1]=rand(G.teams[0]); start(); },
   sound(){ store.sound=!store.sound; save(); document.querySelectorAll('[data-a=sound]').forEach(b=>{ b.textContent='Sound '+(store.sound?'on':'off'); b.setAttribute('aria-pressed',store.sound); }); music(cur); if(!store.sound) for(const k in TR) TR[k].pause(); },
-  speed(b){ store.fast=!store.fast; save(); b.textContent='Speed: '+(store.fast?'fast':'normal'); }, skip(){ skip=true; },
+  speed(b){ store.speed={slow:'normal',normal:'fast',fast:'slow'}[store.speed]; save(); b.textContent='Speed: '+store.speed; $('.battle').className='battle '+store.speed; }, skip(){ if(G.mode!=='watch') skip=true; },
   look(b){ const v=G.view.sides[b.dataset.s]; showMon(v.mons[v.a].id,false,v.mons[v.a],v.hz); },
   mate(b){ const v=G.view.sides[b.dataset.s], i=+b.dataset.i; showMon(v.mons[i].id,false,v.mons[i],i===v.a&&v.hz); }, types:showTypes,
   field(){ const k=G.view.field; if(k) open(`<h2 id="dlgt">${FIELDS[k].n}</h2><p>${FIELDS[k].b.map(chip).join(' ')}</p><p>${fieldTip(k,G.view.fieldN)}</p><p>The damage shown on each move already includes this. Another age replaces it.</p><div class="foot">${shut}</div>`); },
   ready(b){ b.parentNode.remove(); menu(+b.dataset.s); },
   move(b){ if(busy) return; const i=+b.dataset.i, m=MOVES[BY[act(G.S,G.cur).id].m[i]]; if(m.piv&&bench(G.S,G.cur).length){ pivot=i; return menu(G.cur); } commit({k:'m',i}); },
   switch(b){ if(busy) return; const to=+b.dataset.i; commit(pivot!=null?{k:'m',i:pivot,to}:{k:'s',to}); }, unpivot(){ pivot=null; menu(G.cur); },
-  quit(){ open(`<h2 id="dlgt">Leave this debate?</h2><p>${G.mode==='net'?`${G.net.opp} will win the match.`:'The match will be lost.'}</p><div class="foot"><button class="go" data-a="leave">Leave</button><button data-a="close">Keep arguing</button></div>`); }, leave(){ dlg.close(); show('home'); },
+  quit(){ open(`<h2 id="dlgt">Leave this debate?</h2><p>${G.mode==='net'?`${G.net.opp} will win the match.`:G.mode==='watch'?'The match will stop here.':'The match will be lost.'}</p><div class="foot"><button class="go" data-a="leave">Leave</button><button data-a="close">Keep arguing</button></div>`); }, leave(){ dlg.close(); show('home'); },
   copy(b){ const t=shareText()+(gameUrl()?'\n'+gameUrl():''); navigator.clipboard?.writeText(t).then(()=>b.textContent='Copied',()=>open(`<h2 id="dlgt">Copy your result</h2><p style="white-space:pre-wrap;user-select:all">${t}</p><div class="foot">${shut}</div>`)); },
 };
 document.addEventListener('click',e=>{ if(!woke){ woke=true; music(cur); } if(e.target===dlg) return dlg.close(); const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; if(b.tagName==='BUTTON') sfx('tap'); DO[b.dataset.a](b,e); });
