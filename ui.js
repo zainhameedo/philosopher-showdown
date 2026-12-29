@@ -60,11 +60,12 @@ const MEANS={Reason:'Truths you can reach just by thinking.',Evidence:'Look, mea
 const whyList=()=>`<h3>What the types mean</h3><ul>${Object.keys(TYPES).map(n=>`<li>${chip(n)} ${MEANS[n]}</li>`).join('')}</ul><h3>Why they win</h3><ul>${Object.entries(TYPES).map(([n,t])=>`<li>${chip(n)} beats ${Object.entries(t.strong).map(([k,w])=>`${chip(k)} <span style="opacity:.8">(${w})</span>`).join(' and ')}.</li>`).join('')}</ul>`;
 function showTypes(){ open(`<h2 id="dlgt">Type chart</h2>${typeGrid()}${whyList()}<div class="foot"><button data-a="help">How to play</button>${shut}</div>`); }
 function showHelp(){ open(`<h2 id="dlgt">How to play</h2>
-  <p>Two teams of four. Each turn, both sides pick a move or a switch, then the faster thinker goes first. Knock out all four to win. The percentage on each move is roughly how much of the foe's HP it takes.</p>
-  <h3>Which ideas beat which</h3>${typeGrid()}<p>A move that shares a type with its user does 30% more.</p>${whyList()}
+  <p>Two teams of four. Each turn, both sides pick a move or a switch. Switches come before moves, and the faster thinker usually moves first. Knock out all four to win.</p>
+  <h3>Picking a move</h3><p>The percentage on a move is roughly how much of the foe's HP it takes. Some types beat others, and a move that shares a type with its user does 30% more.</p><p><button data-a="types">See the type chart</button></p>
+  <h3>What +1 means</h3><p>+1 Attack means hitting a third harder. +1 Defence means taking a quarter less damage. +1 Speed means being a third faster, which can let you move first. They stack up to +4, minus numbers do the opposite, and switching out clears them.</p>
   <h3>Statuses</h3><ul>${Object.values(STATUS).map(s=>`<li><b>${s.n}:</b> ${s.d}</li>`).join('')}</ul>
-  <h3>Ages</h3><p>Some moves start an age. It lasts five turns and makes two types hit 25% harder, for both sides.</p><ul>${Object.values(FIELDS).map(f=>`<li><b>${f.n}:</b> ${f.b.map(chip).join(' ')}</li>`).join('')}</ul>
-  <h3>Good habits</h3><p>Switch when the foe's type beats yours. Check abilities: tap any name plate in a match, or the objects under it to see the rest of the team. From turn ${RESTLESS} the audience gets restless and hurts both sides, so do not stall.</p><div class="foot">${shut}</div>`); }
+  <h3>Ages</h3><p>Some moves start an age. For five turns, two types hit 25% harder, for both sides.</p><ul>${Object.values(FIELDS).map(f=>`<li><b>${f.n}:</b> ${f.b.map(chip).join(' ')}</li>`).join('')}</ul>
+  <h3>Tips</h3><ul><li>Switch when the foe's type beats yours.</li><li>Tap a name plate in a match to see that thinker's abilities, or the objects under it to see the rest of the team.</li><li>Don't stall. From turn ${RESTLESS} the audience gets restless and hurts both sides.</li></ul><div class="foot">${shut}</div>`); }
 function showLog(){ open(`<h2 id="dlgt">What has been said</h2><div class="logl">${G.log.map(t=>t[0]==='#'?`<h3 style="margin-top:10px">${t.slice(1)}</h3>`:`<p>${t}</p>`).join('')}</div><div class="foot">${shut}</div>`); const l=$('.logl'); l.scrollTop=l.scrollHeight; }
 
 // ---------- screens
