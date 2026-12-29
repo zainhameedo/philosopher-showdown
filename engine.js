@@ -18,7 +18,7 @@ const blank=S=>abil(S,0)==='slate'||abil(S,1)==='slate';
 const quick=(S,s)=>spd(S,s)*(abil(S,0)==='helio'||abil(S,1)==='helio'?-1:1); // turn order value
 const stage=n=>n>=0?(3+n)/3:3/(3-n);
 function spd(S,s){ const m=act(S,s); return BY[m.id].s[3]*(blank(S)?1:stage(m.b.spe))*(m.st==='aporia'?.5:1); }
-function view(S){ return {turn:S.turn,field:S.field,fieldN:S.fieldN,sides:S.sides.map(d=>({a:d.a,hz:d.hz,mons:d.mons.map(m=>({id:m.id,hp:m.hp,max:m.max,st:m.st,b:{...m.b}}))}))}; }
+function view(S){ return {turn:S.turn,field:S.field,fieldN:S.fieldN,sides:S.sides.map(d=>({a:d.a,hz:d.hz&&(d.hzn||'trolley'),mons:d.mons.map(m=>({id:m.id,hp:m.hp,max:m.max,st:m.st,b:{...m.b}}))}))}; }
 function ev(S,L,k,t,x){ if(L) L.push({k,t,...x,v:view(S)}); }
 function hurt(S,L,s,amt,why,k){ const m=act(S,s); if(m.hp<=0||abil(S,s)==='occasion'&&!why.startsWith('The audience')) return 0; amt=Math.max(1,Math.round(amt)); const d=Math.min(m.hp,amt); m.hp-=d; ev(S,L,k||'chip',why,{s,d}); if(m.hp<=0) faint(S,L,s); return d; }
 function faint(S,L,s){ const m=act(S,s); m.hp=0; m.st=null; ev(S,L,'faint',`${nm(m)} concedes the point!`,{s}); }
@@ -46,7 +46,7 @@ function inflict(S,L,s,st,loud,back){
 }
 function enter(S,L,s,first){
   const d=S.sides[s], m=act(S,s); m.came=1; m.row=0; m.veil=1; m.ad=null; ev(S,L,'in',`${nm(m)} takes the floor.`,{s});
-  if(d.hz&&abil(S,s)!=='occasion') hurt(S,L,s,m.max/8,`${nm(m)} is hit by the trolley!`);
+  if(d.hz&&abil(S,s)!=='occasion') hurt(S,L,s,m.max/8,`${nm(m)} is hit by the ${d.hzn||'trolley'}!`);
   if(m.hp<=0) return;
   { const f=act(S,1-s).id, r=RIVALS.findIndex(x=>x.includes(m.id)&&x.includes(f)); if(!first&&r>=0&&act(S,1-s).hp>0) meet(S,L,r); }
   if(BY[m.id].ab==='copy'&&!m.no){ const f=act(S,1-s); m.cp=null; if(f.hp>0&&abil(S,s)&&!['copy','silence'].includes(BY[f.id].ab)){ m.cp=BY[f.id].ab; ev(S,L,'abil',`${nm(m)} imitates ${ABILITIES[m.cp][0]}.`,{s}); } if(f.hp>0) for(const k in f.b) if(f.b[k]>0) m.b[k]=f.b[k]; }
@@ -150,7 +150,7 @@ function useMove(S,L,s,i,to){
   if(m.halt){ m.halt=0; ev(S,L,'fail',`${nm(m)} halts.`,{s}); m.protN=0; return; }
   m.same=m.last===id?(m.same||0)+1:0;
   if(mv.u) m.used[id]=(m.used[id]||0)+1;
-  ev(S,L,'use',`${nm(m)} uses ${mv.n}!`,{s,mv:id});
+  ev(S,L,'use',`${nm(m)} uses ${callIt(m.id,id)}!`,{s,mv:id});
   if(mv.prot){ if(m.protN){ m.protN=0; ev(S,L,'fail','But nobody is fooled twice.',{s}); } else { m.prot=1; m.protN=1; m.row=0; ev(S,L,'guard',`${nm(m)} cannot be judged this turn.`,{s}); } m.last=id; m.mask=(m.mask||0)|1<<i; return; }
   m.protN=0;
   const targets=mv.p||mv.st||mv.phaze||mv.foe, D=abil(S,o);
@@ -181,7 +181,7 @@ function useMove(S,L,s,i,to){
       if(e>1.01&&D==='stronger'){ ev(S,L,'abil',`${nm(f)}: what does not kill him...`,{s:o}); boost(S,L,o,{atk:1,spe:1}); }
       if(D==='gadfly'&&!m.st&&rnd(S)<.25){ ev(S,L,'abil',`${nm(f)} is a Gadfly.`,{s:o}); inflict(S,L,s,'aporia'); }
       if(mv.cond==='taunt'&&D!=='occasion'&&D!=='silence'&&!f.taunt){ f.taunt=2; ev(S,L,'down',`${nm(f)} is provoked!`,{s:o}); }
-      if(mv.cond==='forbid'&&f.last&&D!=='occasion'&&D!=='silence'){ f.dis=f.last; f.disN=2; ev(S,L,'down',`${MOVES[f.last].n} is ruled out for a turn.`,{s:o}); }
+      if(mv.cond==='forbid'&&f.last&&D!=='occasion'&&D!=='silence'){ f.dis=f.last; f.disN=2; ev(S,L,'down',`${callIt(f.id,f.last)} is ruled out for a turn.`,{s:o}); }
       if(mv.halt&&D!=='occasion'&&D!=='silence'&&rnd(S)*100<mv.halt) f.halt=1;
       if(mv.cond==='reset'&&Object.values(f.b).some(v=>v>0)){ for(const k in f.b) f.b[k]=Math.min(0,f.b[k]); ev(S,L,'down',`${nm(f)}'s boosts are declared incoherent.`,{s:o}); }
     }
@@ -199,10 +199,10 @@ function useMove(S,L,s,i,to){
     if(mv.cond==='tome'){ m.dis=id; m.disN=2; }
     if(mv.cond==='stimulus'){ const q=S.sides[s].mons.filter((x,j)=>j!==S.sides[s].a&&x.hp>0&&x.hp<x.max).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0]; if(q){ q.hp=Math.min(q.max,q.hp+Math.round(q.max*.1)); ev(S,L,'heal',`${nm(q)} is stimulated from the bench.`,{s,bench:1}); } }
     if(mv.cond==='medic'&&S.sides[s].mons.some(x=>x.st&&x.hp>0)){ S.sides[s].mons.forEach(x=>x.st=null); ev(S,L,'cure',`${nm(m)} treats the whole team.`,{s}); }
-    if(mv.cond==='dispel'&&(S.field||S.sides[0].hz||S.sides[1].hz)){ S.field=null; S.fieldN=0; S.sides[0].hz=S.sides[1].hz=0; ev(S,L,'field','The illusion lifts. Fields and trolleys are gone.',{s}); }
+    if(mv.cond==='dispel'&&(S.field||S.sides[0].hz||S.sides[1].hz)){ S.field=null; S.fieldN=0; S.sides[0].hz=S.sides[1].hz=0; ev(S,L,'field','The illusion lifts. The field and both sides are clear.',{s}); }
     if(mv.fld){ S.field=mv.fld; S.fieldN=5; ev(S,L,'field',`The ${FIELDS[mv.fld].n} dawns. ${FIELDS[mv.fld].b.join(' and ')} moves hit 25% harder.`,{s}); }
-    if(mv.hz){ if(S.sides[o].hz) ev(S,L,'fail','A trolley is already on the tracks.',{s}); else { S.sides[o].hz=1; ev(S,L,'hz','A trolley now runs across the other side.',{s:o}); } }
-    if(mv.clr&&S.sides[s].hz){ S.sides[s].hz=0; ev(S,L,'hz','The trolley is multiplied beyond necessity, and cut.',{s}); }
+    if(mv.hz){ if(S.sides[o].hz) ev(S,L,'fail',`A ${S.sides[o].hzn} is already in the way.`,{s}); else { S.sides[o].hz=1; S.sides[o].hzn=runaway(m.id); ev(S,L,'hz',`A runaway ${runaway(m.id)} now crosses the other side.`,{s:o}); } }
+    if(mv.clr&&S.sides[s].hz){ S.sides[s].hz=0; ev(S,L,'hz',`The runaway ${S.sides[s].hzn||'trolley'} is stopped.`,{s}); }
   }
   if(f.hp>0&&!(mv.p&&(D==='occasion'||D==='silence'))&&(mv.foe||mv.st)&&rnd(S)*100<(mv.ch||100)*(abil(S,s)==='double'?2:1)){ if(mv.foe) boost(S,L,o,mv.foe,true); if(mv.st) inflict(S,L,o,mv.st,!mv.p); }
   m.last=id; m.mask=(m.mask||0)|1<<i;

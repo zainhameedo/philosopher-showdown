@@ -64,7 +64,7 @@ img{image-rendering:pixelated;display:block}
 .stage{position:relative;aspect-ratio:16/9;background:center/100% 100%;border:4px solid var(--ink);border-radius:14px;overflow:hidden}
 .mon{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:flex-end;justify-content:center;transition:opacity .25s}
 .mon img{height:100%;filter:drop-shadow(0 5px 0 #2b234050)}
-.mon.gone{opacity:0}
+.mon.gone{opacity:0}.mon.gone,.mon.in{transition:none}
 .mon.in img{animation:in .35s}.mon.use0 img{animation:use0 .35s}.mon.use1 img{animation:use1 .35s}.mon.hit img{animation:hit .4s}.mon.faint img{animation:faint .55s forwards}.mon.glow img{animation:glow .5s}.mon.sad img{animation:sad .5s}
 @keyframes in{from{transform:scale(.1);filter:brightness(3)}}
 .mon.ret img{animation:ret .4s forwards}@keyframes ret{to{transform:scale(.1);filter:brightness(4);opacity:0}}
@@ -188,3 +188,5 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 .duel .line{grid-template-columns:1fr 1fr;margin-top:8px}.duel .line li{border:0;padding:0;text-align:center;font-weight:700}.duel .line img{display:block;height:64px;margin:0 auto;max-width:100%;object-fit:contain}
 @media(max-width:640px){.duel{gap:8px}.duel section{padding:7px 8px}.duel li{font-size:14px;padding:4px 6px}.duel .line img{height:52px}}
 .res .pic h2.long{font-size:clamp(20px,6.6vw,46px);white-space:nowrap}
+
+.bio h3{font-size:18px;margin:12px 0 2px}.bio p{margin:0;line-height:1.5}

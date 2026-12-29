@@ -322,3 +322,40 @@ const WORKS = {
   newton:['Principia','1687'], darwin:['On the Origin of Species','1859'], turing:['On Computable Numbers','1936'], leibniz:['Monadology','1714'],
   locke:['An Essay Concerning Human Understanding','1689'], voltaire:['Candide','1759'], hegel:['Phenomenology of Spirit','1807'], russell:['Principia Mathematica','1910-13'],
 };
+
+// Shared moves go by the user's own words, works or habits. Same effect, different name: thinker -> move -> name.
+const OWN = {
+  mill:{syllogism:'A System of Logic',field:'Experiments in Living',retreat:'Read Wordsworth'}, smith:{example:'Impartial Spectator',tour:'Grand Tour',contemplate:'Moral Sentiments'},
+  parfit:{rebuke:'Harmless Torturers',thought:'Teletransporter'}, woll:{rebuke:'Answer to Mr Burke',thought:'Thoughts on Education',barricade:'Paris, 1792'},
+  plato:{syllogism:'The Divided Line',decree:'Philosopher-King',drone:'Lecture on the Good'}, hayek:{tour:'Road to Serfdom Tour',choice:'Constitution of Liberty',regress:'The Fatal Conceit'},
+  burke:{rebuke:'Impeach Hastings',vision:'The Sublime',exile:'Out of Order!'}, marx:{regress:'Ruthless Criticism',revolt:'Workers, Unite!',manifesto:'Communist Manifesto'},
+  arist:{syllogism:'Syllogism',field:'Dissect an Octopus',sages:'The Lyceum'}, hobbes:{reductio:'Square the Circle',data:'Behemoth',exile:'Break the Covenant'},
+  nietz:{revolt:'Revaluation of Values',nothing:'Gaze into the Abyss',aphorism:'Aphorism'}, schop:{retreat:'Walk the Poodle',vision:'Music of the Will',dread:'Pendulum of Boredom'},
+  diog:{maxim:'Live Like a Dog',quip:'Out of My Sun',puzzle:'Lantern at Noon'}, marcus:{decree:'Imperial Decree',data:'Frontier Reports',veil:'View from Above'},
+  zhuang:{choice:'Free and Easy Wandering',puzzle:'How Do You Know Fish?',exit:'Tail in the Mud'}, popper:{field:'Severe Test',reductio:'Modus Tollens',razor:'Cut the Untestable'},
+  soc:{maxim:'Know Thyself',thought:'The Examined Life',drone:'One More Question'}, kant:{rebuke:'Duty Calls',choice:'Autonomy',sapere:'Dare to Know'},
+  desc:{reductio:'Method of Doubt',system:'Mind-Body Split',prepare:'Cartesian Grid'}, witt:{vision:'The Mystical',exit:'Leave Cambridge',puzzle:'Duck or Rabbit?'},
+  khaldun:{field:'Study of Nations',tour:'Embassy to Timur',trolley:'Caravan Problem'}, ghazali:{example:'Walk the Sufi Path',regress:'Doubt the Senses',cathedral:'Revival of Faith'},
+  conf:{sages:'Seventy-Two Disciples',decree:'Rectify the Names',thought:'Learn and Reflect'}, nagar:{regress:'Empty of Emptiness',vision:'Perfection of Wisdom',trolley:'Chariot Problem'},
+  avic:{syllogism:'The Book of Healing',field:'Take the Pulse',prepare:'Read It Forty Times'}, spin:{system:'Proved Geometrically',razor:'Grind the Lens',contemplate:'Intellectual Love of God'},
+  hume:{field:'Appeal to Experience',retreat:'Backgammon Break',razor:'Commit It to the Flames'}, beauv:{rebuke:'Ethics of Ambiguity',nothing:'A Very Easy Death',dread:'Weight of Freedom'},
+  arendt:{thought:'Think What We Do',choice:'Begin Anew',exile:'Stateless'}, james:{field:'Stream of Consciousness',example:'Force of Habit',quip:'What Difference?'},
+  malthus:{decree:'Positive Check',vision:'Day of Reckoning',cathedral:'Sunday Sermon'}, ricardo:{syllogism:'The Ricardian Vice',decree:'Rent on Land',tour:'Wine from Portugal'},
+  marshall:{rebuke:'Burn the Mathematics',field:'Visit the Factories',maxim:'Cool Head, Warm Heart'}, veblen:{nothing:'Pecuniary Emulation',quip:'Same Grade for All',puzzle:'Why the Top Hat?'},
+  keynes:{decree:'Deficit Spending',tour:'Bretton Woods',revolt:'Quit the Peace Talks'}, schumpeter:{nothing:'Can Capitalism Survive?',revolt:"Entrepreneur's Leap",aphorism:'Two Out of Three'},
+  arrow:{rebuke:'Health Care Is Different',data:'The Grey Whale Files',veil:'Insure Every Risk'}, solow:{syllogism:'Balanced Growth Path',thought:'The Residual',retreat:'Go Sailing'},
+  samuelson:{field:'Revealed by Choice',nothing:'Random Walk',prepare:'New Edition'}, coase:{choice:'Let Them Bargain',thought:'Why Do Firms Exist?',retreat:'Take the Long View'},
+  friedman:{field:'A Monetary History',aphorism:'Nothing So Permanent',barricade:'Free to Choose'}, robinson:{maxim:"Don't Be Deceived",revolt:'Capital Controversy',dread:'Worse Than Exploited'},
+  kautilya:{rebuke:'The Rod of Justice',thought:'Circle of Kings',exile:'Sow Dissension'}, shankara:{example:'Renounce the World',syllogism:'Rope, Not Snake',contemplate:'You Are That'},
+  averroes:{vision:'Unity of the Intellect',sapere:'The Decisive Treatise',field:'The Long Commentary'}, augustine:{regress:'What Is Time?',choice:'Not Just Yet',cathedral:'City of God'},
+  aquinas:{rebuke:'Cardinal Virtues',thought:'I Answer That',vision:'All Is Straw'}, zera:{thought:'Test Every Teaching',regress:'Whose Truth?',retreat:'Retreat to the Cave'},
+  sorjuana:{thought:'Kitchen Science',quip:'You Foolish Men',nothing:'First Dream'}, copernicus:{data:'Tables of the Planets',vision:'Harmony of the Heavens',system:'Order of the Planets'},
+  machiavelli:{rebuke:'Discourses on Livy',dread:'Better to Be Feared',puzzle:'Fox and Lion'}, bacon:{syllogism:'Smash the Idols',tour:'The New Atlantis',decree:'Lord Chancellor'},
+  newton:{syllogism:'Method of Fluxions',data:'Split the Light',prepare:'Shoulders of Giants'}, darwin:{example:'Sympathy Evolves',retreat:'Stroll the Sandwalk',regress:'The Descent of Man'},
+  turing:{field:'Break the Cipher',choice:'Long-Distance Run',razor:'Universal Machine'}, leibniz:{vision:'Infinite Mirrors',thought:'Sufficient Reason',prepare:'Let Us Calculate'},
+  locke:{field:'Learn by Experience',rebuke:'Letter on Toleration',exile:'Dissolve the Government'}, voltaire:{aphorism:'Crush the Infamous',quip:'Holy? Roman? Empire?',exit:'Slip over the Border'},
+  hegel:{sapere:'Owl of Minerva',vision:'World-Soul on Horseback',regress:'Master and Servant'}, russell:{regress:"The Barber's Paradox",syllogism:'On Denoting',barricade:'Ban the Bomb'},
+};
+const callIt = (id,k) => OWN[id]?.[k] || MOVES[k].n;
+// What runs down the other side after a Trolley Problem depends on who posed it.
+const runaway = id => ({khaldun:'caravan', nagar:'chariot'})[id] || 'trolley';
