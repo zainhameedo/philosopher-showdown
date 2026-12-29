@@ -206,3 +206,9 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 @media(max-width:640px){.told{padding:7px 8px;font-size:14px;min-height:122px}}
 .abil{display:block;margin-top:5px;padding-top:4px;border-top:2px solid var(--stone);font-size:14px;line-height:1.3;min-height:calc(2.6em + 6px)}
 @media(max-width:640px){.abil{font-size:12.5px;line-height:1.2;margin-top:3px;padding-top:3px;min-height:calc(2.4em + 5px)}.msg{min-height:42px}}
+.msg #hold{flex:none;min-height:40px;padding:6px 14px;font-size:15px}.msg .s{color:#ffd23f}
+.told h3{display:none}
+.ahead{grid-column:1/-1;order:-1;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:15px;line-height:1.25;color:var(--ink)}.ahead span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ahead .a1{text-align:right}
+.ahead i{grid-column:1/-1;display:block;height:14px;border:3px solid var(--ink);border-radius:9px;background:#7a4fd0;overflow:hidden}.ahead u{display:block;height:100%;background:#ffd23f;border-right:3px solid var(--ink);transition:width .5s}
+@media(max-width:640px){.ahead{font-size:13px;gap:2px 8px}.ahead i{height:12px}.duel[data-k] section{display:none}.told{min-height:112px}.told h3{display:block;font-size:17px;margin:0 0 2px}}
+@media(prefers-reduced-motion:reduce){.ahead u{transition:none}}
