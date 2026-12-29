@@ -190,3 +190,11 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 .res .pic h2.long{font-size:clamp(20px,6.6vw,46px);white-space:nowrap}
 
 .bio h3{font-size:18px;margin:12px 0 2px}.bio p{margin:0;line-height:1.5}
+/* Socrates' questions */
+.ask{position:absolute;right:1.5%;bottom:2.5%;z-index:6;max-width:54%;display:flex;background:var(--marble);color:var(--ink);border:3px solid var(--ink);border-radius:12px;overflow:hidden}
+.ask button{border:0;border-radius:0;box-shadow:none;background:none;padding:2px 6px;min-height:42px;font-size:15px;line-height:1.1;font-weight:700;transform:none}
+.ask button:first-child{display:flex;align-items:center;gap:6px;text-align:left}.ask img{height:36px;width:30px;object-fit:cover;object-position:top}.ask button:last-child{flex:none;width:40px;font-size:22px;border-left:2px solid var(--stone)}
+.ask button:hover,.ask button:focus-visible{background:var(--stone)}
+.d .hd.soc img{height:84px}
+@media(max-width:640px){.ask{border-width:2px}.ask button{font-size:14px;min-height:40px}}
+.d .foot.three{gap:8px}.foot.three button{padding:8px 12px}

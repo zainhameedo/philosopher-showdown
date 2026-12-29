@@ -45,7 +45,7 @@ function showMon(id,pick,live,hz){ const r=BY[id], mx=[380,125,125,115], st=['HP
   ${matchups(id)}
   <div class="wk">${work(id)}<p>Steps out of <b>${WORKS[id][0]}</b><br>${WORKS[id][1]}</p></div>
   ${live?'':bio(id)}
-  ${live&&live.hp<=0?'<p><b>Now:</b> knocked out.</p>':live?`<p><b>Now:</b> ${live.hp>0?`${live.hp} of ${live.max} HP`:'knocked out'}${live.st?`. ${STATUS[live.st].n}: ${STATUS[live.st].d}`:'.'} ${Object.entries(live.b).filter(x=>x[1]).map(([k,v])=>`${SN[k]} ${v>0?'+':''}${v}`).join(', ')}${hz?` <br><b>Runaway ${hz}:</b> ${TROLLEY}`:''}</p>`:''}
+  ${live&&live.hp<=0?'<p><b>Now:</b> knocked out.</p>':live?`<p><b>Now:</b> ${live.hp>0?`${live.hp} of ${live.max} HP`:'knocked out'}${live.st?`. ${STATUS[live.st].n}: ${STATUS[live.st].d}`:'.'} ${Object.entries(live.b).filter(x=>x[1]).map(([k,v])=>`<br><b>${SN[k]} ${v>0?'+':''}${v}:</b> ${boostTip(k,v)}`).join('')}${hz?` <br><b>Runaway ${hz}:</b> ${TROLLEY}`:''}</p>`:''}
   <p><b>${ABILITIES[r.ab][0]}:</b> ${ABILITIES[r.ab][1]}</p>
   <div>${st.map((n,i)=>`<div class="stat"><span>${n}</span><i style="width:${Math.min(100,r.s[i]/mx[i]*100)}%"></i><b>${r.s[i]}</b></div>`).join('')}</div>
   <ul>${r.m.map((m,i)=>moveLine(m,!i,id)).join('')}</ul>${live?bio(id):''}
@@ -59,13 +59,15 @@ function typeGrid(){ const N=Object.keys(TYPES), up='+'+(pct(SE)-100)+'%', dn='\
 const MEANS={Reason:'Truths you can reach just by thinking.',Evidence:'Look, measure, test.',Logic:'Proofs, definitions, and what follows from what.',Faith:'Truths beyond proof.',Virtue:'Good character, trained by habit.',Power:'Who rules, and how.',Freedom:'Choose for yourself.',Doubt:'Question everything, including this.'};
 const whyList=()=>`<h3>What the types mean</h3><ul>${Object.keys(TYPES).map(n=>`<li>${chip(n)} ${MEANS[n]}</li>`).join('')}</ul><h3>Why they win</h3><ul>${Object.entries(TYPES).map(([n,t])=>`<li>${chip(n)} beats ${Object.entries(t.strong).map(([k,w])=>`${chip(k)} <span style="opacity:.8">(${w})</span>`).join(' and ')}.</li>`).join('')}</ul>`;
 function showTypes(){ open(`<h2 id="dlgt">Type chart</h2>${typeGrid()}${whyList()}<div class="foot"><button data-a="help">How to play</button>${shut}</div>`); }
-function showHelp(){ open(`<h2 id="dlgt">How to play</h2>
-  <p>Two teams of four. Each turn, both sides pick a move or a switch. Switches come before moves, and the faster thinker usually moves first. Knock out all four to win.</p>
-  <h3>Picking a move</h3><p>The percentage on a move is roughly how much of the foe's HP it takes. Some types beat others, and a move that shares a type with its user does 30% more.</p><p><button data-a="types">See the type chart</button></p>
-  <h3>What +1 means</h3><p>+1 Attack means hitting a third harder. +1 Defence means taking a quarter less damage. +1 Speed means being a third faster, which can let you move first. They stack up to +4, minus numbers do the opposite, and switching out clears them.</p>
-  <h3>Statuses</h3><ul>${Object.values(STATUS).map(s=>`<li><b>${s.n}:</b> ${s.d}</li>`).join('')}</ul>
-  <h3>Ages</h3><p>Some moves start an age. For five turns, two types hit 25% harder, for both sides.</p><ul>${Object.values(FIELDS).map(f=>`<li><b>${f.n}:</b> ${f.b.map(chip).join(' ')}</li>`).join('')}</ul>
-  <h3>Tips</h3><ul><li>Switch when the foe's type beats yours.</li><li>Tap a name plate in a match to see that thinker's abilities, or the objects under it to see the rest of the team.</li><li>Don't stall. From turn ${RESTLESS} the audience gets restless and hurts both sides.</li></ul><div class="foot">${shut}</div>`); }
+const tipsBtn=()=>`<button data-a="tips" aria-pressed="${!store.quiet}">Tips ${store.quiet?'off':'on'}</button>`;
+function showHelp(){ open(`<div class="hd soc">${img('soc')}<div><h2 id="dlgt">How to play</h2><p>Notes from Socrates, who claims to know nothing.</p></div></div>
+  <p class="big">Knock out all four rival thinkers before they knock out yours.</p>
+  <ul class="how"><li><b>Attack or switch.</b> You get one per turn. The quicker mind usually speaks first.</li>
+  <li><b>Use the right idea.</b> Some types undo others, so look for moves marked <span class="se">Strong</span>. The % is about how much HP you'll take off.</li>
+  <li><b>Build up.</b> +1 Attack hits a third harder, +1 Defence takes a quarter less, +1 Speed is a third faster. Walk away and you lose it.</li>
+  <li><b>Expect surprises.</b> Everyone has a special ability. Some moves slow, hurt or silence a foe. Others start an age, and two types hit harder. From turn ${RESTLESS} the crowd turns on you both. I know how that ends.</li>
+  <li><b>Don't know something?</b> Good, that is where wisdom starts. Tap it, or hover with a mouse.</li></ul>
+  <div class="foot three"><button data-a="types">Type chart</button>${tipsBtn()}${shut}</div>`); }
 function showLog(){ open(`<h2 id="dlgt">What has been said</h2><div class="logl">${G.log.map(t=>t[0]==='#'?`<h3 style="margin-top:10px">${t.slice(1)}</h3>`:`<p>${t}</p>`).join('')}</div><div class="foot">${shut}</div>`); const l=$('.logl'); l.scrollTop=l.scrollHeight; }
 
 // ---------- screens
@@ -88,7 +90,7 @@ function tray(){ const t=G.teams[G.who]; document.querySelectorAll('.card').forE
 function schools(){ music('title'); app.innerHTML=`<div class="wrap"><div class="bar"><button data-a="home">Back</button><h2 tabindex="-1">Ten schools, ten badges</h2></div><div class="schools">${Object.entries(GYMS).map(([k,g])=>`<button data-a="gym" data-k="${k}"><span class="top" style="background:${g.c}">${g.team.map(i=>img(i)).join('')}</span><span class="txt">${store.badges.includes(k)?`<span class="won">${g.badge} Badge</span>`:''}<b>${g.n}</b>${g.k}<br><strong>${LVT[g.lv]}</strong></span></button>`).join('')}</div></div>`; }
 
 const rand=(not=[])=>{ const a=IDS.filter(i=>!not.includes(i)),o=[]; while(o.length<4) o.push(a.splice(Math.random()*a.length|0,1)[0]); return o; };
-function start(){ G.held=false; const g=G.gym&&GYMS[G.gym]; if(g) G.teams[1]=g.team.slice(); G.bg=g?g.bg:Math.random()*4|0;
+function start(){ G.held=false; G.ask=null; G.askT=0; const g=G.gym&&GYMS[G.gym]; if(g) G.teams[1]=g.team.slice(); G.bg=g?g.bg:Math.random()*4|0;
   const seed=Math.random()*2**32|0, {S,log}=newBattle(G.teams[0],G.teams[1],seed); Object.assign(G,{rec:{seed,teams:G.teams.map(t=>t.slice()),moves:[]},S,pend:null,kos:[],tally:{},log:['#Turn 1']}); offstage=[true,true]; show('battle'); music(g&&g.lv==='hard'?'boss':'battle'); G.view=null; if(G.mode==='watch') ctl(lineups()); play(log).then(next); }
 
 // ---------- battle
@@ -97,11 +99,26 @@ const TROLLEY='Anyone switching in on this side loses 1/8 of their max HP.', boo
 const SPOT=[[[29.3,85],[27.7,83.5],[26.2,84],[29.5,82]],[[71.4,65],[77.5,56],[71.6,62.5],[70.5,61.5]]];
 const lvOf=()=>G.gym?GYMS[G.gym].lv:G.lv, teamName=s=>`Team ${short(G.teams[s][0])}`, sideName=s=>G.mode==='watch'?teamName(s):G.mode==='net'?(s?G.net.opp:'You'):G.mode==='two'?`Player ${s+1}`:s?(G.gym?GYMS[G.gym].n:LVN[G.lv]):'You';
 function battleUI(){ app.innerHTML=`<div class="battle ${store.speed}"><h2 tabindex="-1" style="position:absolute;opacity:0;pointer-events:none">Battle</h2><div class="stagew"><div class="plate p1" data-a="look" data-s="1"></div><div class="stage" data-a="skip" style="background-image:url(art/bg${G.bg}.jpg)"><div class="mon" id="m1"></div><div class="mon" id="m0"></div><div id="fx"></div></div><div class="plate p0" data-a="look" data-s="0"></div></div><div class="side"><div class="msg" aria-live="polite"><span id="msg"></span><span id="clock" aria-hidden="true"></span></div><div id="ctl"></div>
-  <div class="tools">${G.mode==='watch'?pauseBtn():''}<button data-a="speed">Speed: ${store.speed}</button><button data-a="log">Log</button><button data-a="types">Type chart</button>${soundBtn()}<button data-a="quit">Leave</button></div></div></div>`; paint(view(G.S),true); }
+  <div class="tools">${G.mode==='watch'?pauseBtn():''}<button data-a="speed">Speed: ${store.speed}</button><button data-a="log">Log</button><button data-a="types">Type chart</button>${soundBtn()}<button data-a="quit">Leave</button></div></div></div>`; paint(view(G.S),true); drawAsk(); }
 function paint(v,force){ const old=G.view; G.view=v; [0,1].forEach(s=>{ const d=v.sides[s], m=d.mons[d.a], el=$('#m'+s); if(!el) return; const p=SPOT[s][G.bg];
     if(force||el.dataset.id!==m.id){ el.dataset.id=m.id; el.className='mon'; el.innerHTML=img(m.id,!s); el.style.cssText=`left:${p[0]}%;top:${p[1]}%;height:${s?43:55}%`; } el.classList.toggle('gone',offstage[s]||m.hp<=0&&force===true);
     const f=m.hp/m.max, pl=$('.p'+s), h=`<span class="nm"><button class="who" data-a="look" data-s="${s}" data-tip="${ABILITIES[BY[m.id].ab][0]}: ${ABILITIES[BY[m.id].ab][1]}">${BY[m.id].n}</button>${chips(m.id)}</span><span class="hp ${f<=.25?'low':f<=.5?'mid':''}"><i style="width:${f*100}%"></i></span><span class="sub">${m.hp}/${m.max}${m.st?`<span class="st" data-tip="${STATUS[m.st].n}: ${STATUS[m.st].d}">${STATUS[m.st].n}</span>`:''}${Object.entries(m.b).filter(x=>x[1]).map(([k,n])=>`<b data-tip="${boostTip(k,n)}">${{atk:'Atk',def:'Def',spe:'Spe'}[k]} ${n>0?'+':''}${n}</b>`).join(' ')}${d.hz?`<b data-tip="${TROLLEY}">Runaway ${d.hz}</b>`:''}<span class="dots" role="group" aria-label="${sideName(s)}: ${d.mons.filter(x=>x.hp>0).length} of 4 left">${d.mons.map((x,i)=>{ const t=`${BY[x.id].n}${x.hp>0?`, ${pct(x.hp/x.max)}% HP`:', knocked out'}`; return `<button data-a="mate" data-s="${s}" data-i="${i}" data-tip="${t}" aria-label="${t}" class="${i===d.a?'now':''}">${work(x.id,x.hp>0?'':'x')}</button>`; }).join('')}</span></span>`; if(pl._h!==h) pl.innerHTML=pl._h=h; });
   const fx=$('.stage'); if(!fx) return; let b=$('.field'); if(v.field){ if(!b){ b=document.createElement('button'); b.className='field'; b.dataset.a='field'; fx.append(b); } b.dataset.tip=fieldTip(v.field,v.fieldN); b.innerHTML=`<b>${FIELDS[v.field].n}</b><span>${FIELDS[v.field].b.join(' and ')} +25%, ${left(v.fieldN)}</span>`; } else b?.remove(); }
+// ---------- Socrates' questions: the first time something new turns up, a small question waits in the empty corner of the picture.
+// It never holds the match up or moves the buttons, and it stays until the player opens it or dismisses it. Each is asked once.
+const ASK={
+  turn:()=>G.S.turn===1&&G.mode!=='watch'&&['New here?',null],
+  boost:v=>{ for(const s of [0,1]){ const m=v.sides[s].mons[v.sides[s].a], x=m.hp>0&&Object.entries(m.b).find(e=>e[1]); if(!x) continue; const [k,n]=x, p=pct(stage(n))-100, w={atk:p>0?`hits ${p}% harder`:`hits ${-p}% softer`,def:n>0?`takes ${100-pct(1/stage(n))}% less damage`:`takes ${pct(1/stage(n))-100}% more damage`,spe:`is ${Math.abs(p)}% ${p>0?'faster':'slower'}`}[k];
+    return [`What is ${{atk:'Atk',def:'Def',spe:'Spe'}[k]} ${n>0?'+':''}${n}?`,`A change to ${SN[k]}. Right now ${BY[m.id].n} ${w}. It can stack up to 4 steps either way, and switching out clears it.`]; } },
+  status:v=>{ for(const s of [0,1]){ const m=v.sides[s].mons[v.sides[s].a]; if(m.hp>0&&m.st) return [`What is ${STATUS[m.st].n}?`,`Something ${BY[m.id].n} is suffering from. ${STATUS[m.st].d}`]; } },
+  age:v=>v.field&&['What is an age?',`It is the ${FIELDS[v.field].n}. For now, ${FIELDS[v.field].b.join(' and ')} moves hit 25% harder, for both sides. It fades after five turns, or when another age replaces it.`],
+  hazard:v=>{ const d=v.sides.find(d=>d.hz); return d&&[`A runaway ${d.hz}?`,`It is loose on ${sideName(v.sides.indexOf(d))==='You'?'your':sideName(v.sides.indexOf(d))+"'s"} side. Anyone switching in there loses 1/8 of their max HP, so think before you switch.`]; },
+  strong:()=>!!$('.moves .se')&&['What is Strong?',"That move's type beats your foe's type, so it hits harder. Weak means the opposite. The type chart shows every match-up."],
+  crowd:()=>G.S.turn>=RESTLESS-3&&['Why hurry?',`From turn ${RESTLESS} the crowd grows restless and hurts both sides, more every turn. I have seen what a crowd can do.`],
+};
+function drawAsk(){ $('.ask')?.remove(); const q=G.ask, st=$('.stage'); if(!q||!st) return; const e=document.createElement('div'); e.className='ask'; e.setAttribute('role','status'); e.innerHTML=`<button data-a="ask">${img('soc')}<span>${q.q}</span></button><button data-a="unask" aria-label="Dismiss this tip">\u00d7</button>`; st.append(e); }
+function askNew(){ if(store.quiet||G.ask||G.askT===G.S.turn||G.S.phase!=='choose') return; store.seen=store.seen||[]; for(const k in ASK) if(!store.seen.includes(k)){ const r=ASK[k](G.view); if(r){ G.ask={k,q:r[0],a:r[1]}; G.askT=G.S.turn; return drawAsk(); } } }
+function askDone(){ const q=G.ask; if(!q) return; (store.seen=store.seen||[]).includes(q.k)||store.seen.push(q.k); save(); G.ask=null; $('.ask')?.remove(); return q; }
 const say=t=>{ const e=$('#msg'); if(e) e.innerHTML=t; };
 function anim(s,c){ const e=$('#m'+s); if(!e) return; e.classList.remove('in','use0','use1','hit','glow','sad','ret'); void e.offsetWidth; e.classList.add(c); }
 function fx(cls,html,s,css=''){ const e=document.createElement('div'), p=SPOT[s][G.bg]; e.className=cls; if(cls.startsWith('work')) css+=`top:${p[1]}%;`; e.innerHTML=html; e.style.cssText=(cls==='call'?'':`left:${p[0]}%;top:${p[1]-(s?20:24)}%;`)+css; $('#fx')?.append(e); setTimeout(()=>e.remove(),950*Math.max(1,pace())); }
@@ -127,7 +144,7 @@ const human=s=>G.mode!=='watch'&&(!s||G.mode==='two');
 const lineups=()=>`<div class="duel">${[0,1].map(s=>`<section class="s${s}"><h3>${teamName(s)}</h3><ul class="line">${G.teams[s].map(i=>`<li>${img(i)}<span>${short(i)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 function duel(A){ const S=G.S; ctl(`<div class="duel">${[0,1].map(s=>{ const d=S.sides[s], m=act(S,s), a=A?.[s], to=a?.to!=null?short(d.mons[a.to].id):'', sw=a?.k==='s';
   return `<section class="s${s}"><h3>${teamName(s)}</h3><p>${BY[m.id].n}</p><ul>${BY[m.id].m.map((k,i)=>`<li class="${a?.k==='m'&&a.i===i?'on':''}" style="border-left-color:${TYPES[MOVES[k].t].c}">${callIt(m.id,k)}</li>`).join('')}<li class="${sw?'on':''}">${sw?(S.phase==='replace'?'Send in ':'Switch to ')+to:'Switch'}</li></ul></section>`; }).join('')}</div>`); }
-async function watchNext(){ const S=G.S, me=run, rep=S.phase==='replace'; skip=false; duel(); say(rep?'Who speaks next?':'Both sides are thinking...');
+async function watchNext(){ const S=G.S, me=run, rep=S.phase==='replace'; skip=false; duel(); askNew(); say(rep?'Who speaks next?':'Both sides are thinking...');
   if(!await beat(rep?350:800,me)) return; const A=[0,1].map(s=>legal(S,s).length?choose(S,s,'hard'):null); duel(A); if(!await beat(rep?500:1000,me)) return;
   const t=S.turn, L=step(S,A); if(!await play(L)) return; if(S.turn!==t) G.log.push('#Turn '+S.turn); next(); }
 function next(ok=true){ if(ok===false||G.scr!=='battle') return; if(G.mode==='net') return netNext(); const S=G.S; if(S.phase==='over') return finish(); if(G.mode==='watch') return watchNext();
@@ -141,7 +158,7 @@ function menu(s){ const S=G.S, m=act(S,s), f=act(S,1-s), L=legal(S,s), rep=S.pha
   const mv=rep||pivot!=null?'':`<div class="moves">${BY[id].m.map((k,i)=>{ const q=MOVES[k], ok=L.some(a=>a.k==='m'&&a.i===i), r=q.p&&f.hp>0?damage(S,s,q,.94,false):null, d=r?Math.min(100,Math.round(r.x*(q.hits||1)/f.max*100)):0;
     return `<button data-a="move" data-i="${i}" ${ok?'':'disabled'} style="background:linear-gradient(${TYPES[q.t].c} 7px,var(--marble) 7px)"><span class="t"><b>${callIt(id,k)}</b></span><span class="m">${chip(q.t)}${r?`<b><span class="ab">about </span>${d}%</b>${r.e>1.01?'<span class="se">Strong</span>':r.e<.99?'<span class="nv">Weak</span>':''}`:''}${q.p&&S.field&&FIELDS[S.field].b.includes(q.t)?'<span class="ag">Age +25%</span>':''}${q.a&&q.a<100?`<span>${q.a}% to hit</span>`:''}${q.u?`<span>${q.u-(m.used[k]||0)} left</span>`:''}</span><small>${ok?moveText(q,id):'Not available this turn.'}</small></button>`; }).join('')}</div>`;
   const B=S.sides[s].mons.map((x,i)=>[x,i]).filter(([,i])=>i!==S.sides[s].a);
-  ctl(mv+`<div class="benchw"><h3>${mv?'Or switch to':'Send in'}</h3><div class="bench ${mv?'':'pick'}" style="grid-template-columns:repeat(${B.length+(pivot!=null?1:0)},1fr)">${B.map(([x,i])=>`<button data-a="switch" data-i="${i}" ${x.hp>0?'':'disabled'}>${img(x.id)}<span>${short(x.id)}</span><span class="types">${chips(x.id)}</span><span class="hp ${x.hp<=x.max/4?'low':x.hp<=x.max/2?'mid':''}"><i style="width:${x.hp/x.max*100}%"></i></span></button>`).join('')}${pivot!=null?'<button data-a="unpivot">Cancel</button>':''}</div></div>`); }
+  ctl(mv+`<div class="benchw"><h3>${mv?'Or switch to':'Send in'}</h3><div class="bench ${mv?'':'pick'}" style="grid-template-columns:repeat(${B.length+(pivot!=null?1:0)},1fr)">${B.map(([x,i])=>`<button data-a="switch" data-i="${i}" ${x.hp>0?'':'disabled'}>${img(x.id)}<span>${short(x.id)}</span><span class="types">${chips(x.id)}</span><span class="hp ${x.hp<=x.max/4?'low':x.hp<=x.max/2?'mid':''}"><i style="width:${x.hp/x.max*100}%"></i></span></button>`).join('')}${pivot!=null?'<button data-a="unpivot">Cancel</button>':''}</div></div>`); askNew(); }
 function commit(a){ const s=G.cur; pivot=null; if(G.mode==='net'){ if(!NET.up) return say('Reconnecting. Try that again in a moment.'); G.net.acted=true; NET.send({t:'act',n:G.net.n,a}); return netNext(); } G.pend[s]=a; next(); }
 
 // ---------- result
@@ -179,7 +196,7 @@ function netTake(d){ Object.assign(G.net,{n:d.n,acted:d.acted,due:Date.now()+d.l
 function netNext(){ if(G.scr!=='battle'||busy) return; const d=Q.shift(); if(d){ pivot=null; const t=G.S.turn; netTake(d); if(dlg.open&&d.t==='end') dlg.close(); return play(d.L||[]).then(o=>{ if(o===false) return; G.tally=d.tally; if(d.t==='end'){ say(WHY[d.why]?.(d.opp)||''); paint(view(G.S)); return setTimeout(()=>{ if(G.scr==='battle'&&G.mode==='net') finish(); },1300); } if(G.S.turn!==t) G.log.push('#Turn '+G.S.turn); netNext(); }); }
   if(G.S.phase==='over') return finish(); tickClock(); if(!G.net.acted&&legal(G.S,0).length) return menu(0);
   const c=$('#ctl'); if(c){ c.inert=true; c.classList.add('off'); } say(`${G.net.off?`${G.net.opp} lost connection. Waiting for them to come back...`:`${G.net.opp} is thinking...`}`); }
-function netStart(d){ clearInterval(lister); Q=[]; netTake(d); G.net.off=G.net.gone=false; G.net.again=null; G.bg=d.bg; G.teams=d.S.sides.map(x=>x.mons.map(m=>m.id)); G.kos=[]; G.tally=d.tally; G.log=['#Turn '+d.S.turn]; if(dlg.open) dlg.close(); offstage=[!!d.L,!!d.L]; show('battle'); G.view=null; music('battle');
+function netStart(d){ clearInterval(lister); G.ask=null; G.askT=0; Q=[]; netTake(d); G.net.off=G.net.gone=false; G.net.again=null; G.bg=d.bg; G.teams=d.S.sides.map(x=>x.mons.map(m=>m.id)); G.kos=[]; G.tally=d.tally; G.log=['#Turn '+d.S.turn]; if(dlg.open) dlg.close(); offstage=[!!d.L,!!d.L]; show('battle'); G.view=null; music('battle');
   if(d.L){ play(d.L).then(netNext); } else netNext(); }
 const rematchBtn=()=>{ const a=G.net.again; return `<button class="go" id="rem" data-a="again" ${G.net.gone||a==='asked'?'disabled':''}>${G.net.gone?'Opponent has left':a==='asked'?'Waiting for them...':a==='wanted'?'They want a rematch':'Rematch'}</button>`; };
 const drawAgain=()=>{ const b=$('#rem'); if(b) b.outerHTML=rematchBtn(); };
@@ -219,6 +236,8 @@ const DO={
   sound(){ store.sound=!store.sound; save(); document.querySelectorAll('[data-a=sound]').forEach(b=>{ b.textContent='Sound '+(store.sound?'on':'off'); b.setAttribute('aria-pressed',store.sound); }); music(cur); if(!store.sound) for(const k in TR) TR[k].pause(); },
   speed(b){ store.speed={slow:'normal',normal:'fast',fast:'slow'}[store.speed]; save(); b.textContent='Speed: '+store.speed; $('.battle').className='battle '+store.speed; }, skip(){ if(G.mode!=='watch') skip=true; },
   hold(b){ G.held=!G.held; b.outerHTML=pauseBtn(); $('#hold').focus(); },
+  ask(){ const q=askDone(); if(!q) return; if(!q.a) return showHelp(); open(`<div class="hd soc">${img('soc')}<h2 id="dlgt">${q.q}</h2></div><p>${q.a}</p><div class="foot"><button class="go" data-a="close">Got it</button><button data-a="${q.k==='strong'?'types':'help'}">${q.k==='strong'?'Type chart':'How to play'}</button></div>`); },
+  unask(){ askDone(); }, tips(b){ store.quiet=!store.quiet; if(store.quiet){ G.ask=null; $('.ask')?.remove(); } else store.seen=[]; save(); b.outerHTML=tipsBtn(); dlg.querySelector('[data-a=tips]').focus(); },
   look(b){ const v=G.view.sides[b.dataset.s]; showMon(v.mons[v.a].id,false,v.mons[v.a],v.hz); },
   mate(b){ const v=G.view.sides[b.dataset.s], i=+b.dataset.i; showMon(v.mons[i].id,false,v.mons[i],i===v.a&&v.hz); }, types:showTypes,
   field(){ const k=G.view.field; if(k) open(`<h2 id="dlgt">${FIELDS[k].n}</h2><p>${FIELDS[k].b.map(chip).join(' ')}</p><p>${fieldTip(k,G.view.fieldN)}</p><p>The damage shown on each move already includes this. Another age replaces it.</p><div class="foot">${shut}</div>`); },
