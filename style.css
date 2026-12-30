@@ -218,3 +218,8 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 
 .card .role{position:absolute;left:7px;top:6px;font-size:11px;line-height:1.1;font-weight:700;pointer-events:none}.card .num{top:21px}
 @media(max-width:640px){.card .role{font-size:10px;top:5px;left:6px;white-space:nowrap}.card img{height:68px;margin-top:8px}}
+
+.tray .tip{flex:1 0 100%;margin:-3px 0 -4px;color:#fff;font-size:13px;line-height:1.2;text-align:center}
+.slots button:not(.none){touch-action:none;cursor:grab}.slots button,.card>button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.slots .over{outline:4px solid #ffe27a;outline-offset:1px}.held{opacity:.4}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none}.ghost img{height:84px;transform:translate(-50%,-65%);filter:drop-shadow(0 6px 0 #2b234055)}

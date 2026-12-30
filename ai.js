@@ -86,11 +86,11 @@ const some=(n,not=[])=>{ const a=ROSTER.map((r,i)=>i).filter(i=>!not.includes(i)
 // A team chosen without seeing the opponent: the best of n random ideas against a sample of what people might bring.
 function pickTeam(n,not=[]){ const no=not.map(i=>IX[i]), F=Array.from({length:24},()=>some(4)), val=T=>F.reduce((t,f)=>t+1/(1+Math.exp(-favour(T,f))),0); let b=null,bv=-1; for(let k=0;k<n;k++){ const T=some(4,no), v=n>1?val(T):0; if(v>bv){ bv=v; b=T; } } return b.map(i=>ROSTER[i].id); }
 // ---------- levels: one brain. Easier players act on a hunch and draft with less thought; the top one plans ahead.
-const LEVELS={easy:{n:'Undergraduate',ideas:1,think:{T:7}},mid:{n:'Postdoc',ideas:4,think:{T:2.2}},hard:{n:'Tenured',ideas:80,think:{rounds:[[8,4],[20,1]],deep:5,trust:.02,again:.2,move:.03,ms:350}}};
+const LEVELS={easy:{n:'Undergraduate',ideas:1,think:{T:7}},mid:{n:'Postdoc',ideas:4,think:{T:2.2}},hard:{n:'Tenured',ideas:80,think:{rounds:[[12,5],[30,3],[60,1]],deep:5,trust:.02,again:.2,move:.03,ms:350}}};
 function choose(S,s,level='hard',R=Math.random){ return plan(S,s,LEVELS[level].think,R); }
 // Two computer players drafting in turn, each answering what the other has taken. The first pick leads.
 function draftPair(){ const T=[[],[]]; for(const s of [0,1,1,0,0,1,1,0]){ const c=some(14,T.flat()).map(i=>[i,favour([...T[s],i],T[1-s])]).sort((a,b)=>b[1]-a[1]); T[s].push(c[0][0]); } return T.map(t=>t.map(i=>ROSTER[i].id)); }
 // Used by the online server to move for someone who has run out of time.
 const instinct=(S,s)=>plan(S,s,{T:.5});
 return {LEVELS,choose,pickTeam,draftPair,instinct}; })();
-const BRAIN='56a781'; // which version of the computer player
+const BRAIN='8f54f3'; // which version of the computer player
