@@ -223,3 +223,6 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 .slots button:not(.none){touch-action:none;cursor:grab}.slots button,.card>button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .slots .over{outline:4px solid #ffe27a;outline-offset:1px}.held{opacity:.4}
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none}.ghost img{height:84px;transform:translate(-50%,-65%);filter:drop-shadow(0 6px 0 #2b234055)}
+
+.d .step{font:400 26px/1 var(--px);min-width:46px;padding:6px 12px}
+@media(max-width:560px){.d .foot.pick{flex-wrap:nowrap;gap:8px}.foot.pick button{padding:8px 11px;white-space:nowrap}.d .foot.pick .step{flex:none;min-width:42px;padding:6px 8px}.foot.pick .go{flex:1}}

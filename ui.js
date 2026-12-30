@@ -45,6 +45,7 @@ const ail=(id,st)=>st==='angst'&&BY[id].ab==='dizzy'?'Loses 1/12 of max HP each 
 // ---------- dialogs
 function open(h){ dlg.innerHTML=`<div class="d">${h}</div>`; if(!dlg.open) dlg.showModal(); dlg.scrollTop=0; }
 const shut='<button data-a="close">Close</button>';
+const shown=()=>[...document.querySelectorAll('.card')].filter(c=>!c.hidden).map(c=>c.dataset.c); // the picker's thinkers, in order, that the filter lets through
 function showMon(id,pick,live,hz){ const r=BY[id], mx=[380,125,125,115], st=['HP','Attack','Defence','Speed'];
   open(`<div class="hd">${img(id)}<div><h2 id="dlgt">${r.n}</h2><p>${r.yrs}. ${r.role}.${knack(id)?` <b>${knack(id)}.</b>`:""}</p><p style="margin:6px 0">${chips(id)}</p><p>${r.bio}</p></div></div>
   ${matchups(id)}
@@ -54,7 +55,7 @@ function showMon(id,pick,live,hz){ const r=BY[id], mx=[380,125,125,115], st=['HP
   <p><b>${ABILITIES[r.ab][0]}:</b> ${ABILITIES[r.ab][1]}</p>
   <div>${st.map((n,i)=>`<div class="stat"><span>${n}</span><i style="width:${Math.min(100,r.s[i]/mx[i]*100)}%"></i><b>${r.s[i]}</b></div>`).join('')}</div>
   <ul>${r.m.map((m,i)=>moveLine(m,!i,id)).join('')}</ul>${live?bio(id):''}
-  <div class="foot">${pick?`<button class="go" data-a="toggle" data-id="${id}">${G.teams[G.who].includes(id)?'Remove from team':'Add to team'}</button>`:''}${shut}</div>`); }
+  <div class="foot${pick?' pick':''}">${pick&&shown().length>1?`<button class="step" data-a="step" data-n="-1" data-id="${id}" aria-label="Previous thinker">\u2039</button><button class="step" data-a="step" data-n="1" data-id="${id}" aria-label="Next thinker">\u203a</button>`:''}${pick?`<button class="go" data-a="toggle" data-id="${id}">${G.teams[G.who].includes(id)?'Remove':'Add to team'}</button>`:''}${shut}</div>`); }
 const bio=id=>{ const b=typeof BIOS==='object'&&BIOS[id]; return b?`<div class="bio"><h3>Life</h3><p>${b[0]}</p><h3>Big idea</h3><p>${b[1]}</p><h3>Footnote</h3><p>${b[2]}</p></div>`:''; };
 // The winner's story, shown on the end screen.
 const footnote=id=>{ const b=typeof BIOS==='object'&&BIOS[id]; return b?`<div class="bio fn"><h3>Footnote</h3><p>${b[2]}</p></div>`:''; };
@@ -254,6 +255,7 @@ const DO={
   two(){ G.mode='two'; G.gym=null; G.who=0; G.f=null; G.quick=0; G.teams=[store.team.slice(),[]]; show('pick'); },
   gym(b){ G.mode='gym'; G.gym=b.dataset.k; G.who=0; G.f=null; G.quick=0; G.teams[0]=store.team.slice(); show('pick'); },
   filter(b){ G.f=b.dataset.t==='All'?null:b.dataset.t; document.querySelectorAll('[data-a=filter]').forEach(x=>x.setAttribute('aria-pressed',x===b)); tray(); },
+  step(b){ const L=shown(), n=+b.dataset.n; showMon(L[(L.indexOf(b.dataset.id)+n+L.length)%L.length],true); $(`.step[data-n="${n}"]`).focus({preventScroll:true}); },
   toggle(b){ const t=G.teams[G.who], i=t.indexOf(b.dataset.id); if(i>=0) t.splice(i,1); else if(t.length<4) t.push(b.dataset.id); else { document.querySelector('.slots').animate?.([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],160); return; } if(!G.who){ store.team=t.slice(); save(); } if(dlg.open) dlg.close(); tray(); },
   random(){ G.teams[G.who]=rand(); if(!G.who){ store.team=G.teams[0].slice(); save(); } tray(); },
   fight(){ if(G.mode==='net'){ $('[data-a=fight]').disabled=true; return NET.send(G.net.join?{t:'join',code:G.net.join,team:G.teams[0]}:{t:'host',pub:G.net.pub,team:G.teams[0]}); } if(G.mode==='two'&&!G.who){ G.who=1; G.f=null; return show('pick'); } if(G.mode==='ai') G.teams[1]=pickTeam(LEVELS[G.lv].ideas,G.teams[0]); start(); },
@@ -287,7 +289,7 @@ document.addEventListener('pointermove',e=>{ const d=drag; if(!d||e.pointerId!==
 document.addEventListener('pointerup',e=>{ if(drag&&e.pointerId===drag.p) letGo(true); }); document.addEventListener('pointercancel',e=>{ if(drag&&e.pointerId===drag.p) letGo(); });
 document.addEventListener('touchmove',e=>{ if(drag?.g) e.preventDefault(); },{passive:false}); document.addEventListener('dragstart',e=>e.preventDefault()); document.addEventListener('contextmenu',e=>{ if(drag?.g||drag?.wait) e.preventDefault(); });
 document.addEventListener('click',e=>{ if(Date.now()-dropped<300&&e.detail){ dropped=0; e.stopPropagation(); e.preventDefault(); } },true); // letting go is not a tap
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&drag?.g) return letGo(); const b=e.target.closest?.('.slots [data-a=toggle]'), n={ArrowLeft:-1,ArrowRight:1}[e.key]; if(!b||!n) return; e.preventDefault(); const k=[...b.parentNode.children].indexOf(b)+n; if(k>=0&&k<G.teams[G.who].length&&place(b.dataset.id,k)) document.querySelectorAll('.slots button')[k].focus(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&drag?.g) return letGo(); { const st=dlg.open&&$(`.step[data-n="${{ArrowLeft:-1,ArrowRight:1}[e.key]}"]`); if(st){ e.preventDefault(); return DO.step(st); } } const b=e.target.closest?.('.slots [data-a=toggle]'), n={ArrowLeft:-1,ArrowRight:1}[e.key]; if(!b||!n) return; e.preventDefault(); const k=[...b.parentNode.children].indexOf(b)+n; if(k>=0&&k<G.teams[G.who].length&&place(b.dataset.id,k)) document.querySelectorAll('.slots button')[k].focus(); });
 document.addEventListener('submit',e=>{ if(e.target.id==='codef'){ e.preventDefault(); goJoin($('#code').value); } });
 document.addEventListener('change',e=>{ if(e.target.id==='lv'){ G.lv=store.lv=e.target.value; save(); } });
 
