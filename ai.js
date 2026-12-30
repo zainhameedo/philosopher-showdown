@@ -66,8 +66,12 @@ const urge=(S,s,A,r,T=1)=>A.length<2?[1]:rate(NET,r[1+s],options(S,s,A).map(spar
 function draw(z,r){ let c=0; while(c<z.length-1&&(r-=z[c])>0) c++; return c; }
 function imagine(C,s,n){ for(let k=0;k<n&&C.phase!=='over';k++){ const r=read(C); step(C,[0,1].map(x=>{ const A=legal(C,x); return A.length?A[A.length<2?0:draw(urge(C,x,A,r),rnd(C))]:null; }),false); }
   if(C.phase==='over') return C.winner===s?1:C.winner<0?.5:0; const r=read(C), v=chance(NET,r[0],r[1],r[2]); return s?1-v:v; }
-// Nobody rests at full health with nothing to cure.
-function sane(S,s){ const A=legal(S,s), m=act(S,s); if(S.phase!=='choose'||m.hp<m.max||m.st) return A; const Z=A.filter(a=>{ if(a.k!=='m') return true; const v=MOVES[BY[m.id].m[a.i]]; return !v.heal||v.p; }); return Z.length?Z:A; }
+// Nobody spends a turn on something that plainly cannot work: resting at full health with nothing to cure, a status the foe cannot take, hiding twice, boosts already at the top.
+function dud(S,s,v){ if(v.p) return false; const m=act(S,s), f=act(S,1-s), a=abil(S,1-s); if(abil(S,s)==='leisure'&&m.hp<m.max) return false; // idling heals him
+  if(v.heal) return m.hp>=m.max&&!m.st; if(v.prot) return !!m.protN; if(v.self&&!v.st) return Object.keys(v.self).every(k=>m.b[k]>=4);
+  if(!v.st||v.foe) return false; if(f.st) return !(f.st==='slumber'&&f.sl<=0&&quick(S,1-s)>quick(S,s)); // about to wake first
+  return a==='light'||a==='rebuttal'||a==='shameless'||v.st==='angst'&&a==='pessimism'||v.st==='slumber'&&(a==='universal'||S.sides[1-s].mons.some(q=>q.st==='slumber'&&q.hp>0)); }
+function sane(S,s){ const A=legal(S,s); if(S.phase!=='choose') return A; const Z=A.filter(a=>a.k!=='m'||!dud(S,s,MOVES[BY[act(S,s).id].m[a.i]])); return Z.length?Z:A; }
 function plan(S,s,o,R=Math.random){ const A=sane(S,s); if(A.length<2) return A[0]; const B=legal(S,1-s), r=read(S), pa=urge(S,s,A,r), pb=B.length?urge(S,1-s,B,r):[1];
   if(!o.rounds) return A[o.T?draw(urge(S,s,A,r,o.T),R()):pa.indexOf(Math.max(...pa))];
   let live=A.map((a,i)=>({a,p:pa[i],t:0,n:0})).sort((x,y)=>y.p-x.p).slice(0,o.width||9); // Switching has to earn its place, above all straight after coming in, or near ties turn into two sides swapping back and forth.
@@ -89,4 +93,4 @@ function draftPair(){ const T=[[],[]]; for(const s of [0,1,1,0,0,1,1,0]){ const 
 // Used by the online server to move for someone who has run out of time.
 const instinct=(S,s)=>plan(S,s,{T:.5});
 return {LEVELS,choose,pickTeam,draftPair,instinct}; })();
-const BRAIN='4ded90'; // which version of the computer player
+const BRAIN='56a781'; // which version of the computer player

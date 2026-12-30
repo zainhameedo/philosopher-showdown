@@ -7,6 +7,9 @@ const work=(id,c='')=>`<img src="${ART.w[id]}" alt="" class="${c}">`;
 const chip=t=>`<span class="chip" style="background:${TYPES[t].c}">${t}</span>`, chips=id=>BY[id].t.map(chip).join(' ');
 const short=id=>({marcus:'Marcus',sorjuana:'Sor Juana',zera:'Zera Yacob',khaldun:'Khaldun',zeno:'Zeno'}[id]||BY[id].n.split(' ').pop());
 const IDS=ROSTER.map(r=>r.id), ROLES=[...new Set(ROSTER.map(r=>r.role))];
+// Who wins most, and least, for a player who only ever picks the biggest hit (node tools/balance.js, greedy column: 54% and up, 46% and down).
+const KNACK={'Beginner-friendly':['woll','arrow','ostrom','beauv','conf','aquinas','kautilya','marcus','augustine','kierk','ghazali','ricardo'],'Takes practice':['schop','laozi','parfit','coase','smith','khaldun','avic','veblen','robinson','machiavelli','schumpeter']};
+const knack=id=>Object.keys(KNACK).find(k=>KNACK[k].includes(id))||'';
 const born=y=>{ const n=+y.match(/\d+/)[0]*(/th c/.test(y)?100:1); return /BC/.test(y)?-n:n; }, ERA=ROSTER.slice().sort((a,b)=>born(a.yrs)-born(b.yrs)); // oldest first in the picker
 const store=(()=>{ try{ return JSON.parse(localStorage.getItem('showdown')||'{}'); }catch{ return {}; } })();
 const save=()=>{ try{ localStorage.setItem('showdown',JSON.stringify(store)); }catch{} };
@@ -43,7 +46,7 @@ const ail=(id,st)=>st==='angst'&&BY[id].ab==='dizzy'?'Loses 1/12 of max HP each 
 function open(h){ dlg.innerHTML=`<div class="d">${h}</div>`; if(!dlg.open) dlg.showModal(); dlg.scrollTop=0; }
 const shut='<button data-a="close">Close</button>';
 function showMon(id,pick,live,hz){ const r=BY[id], mx=[380,125,125,115], st=['HP','Attack','Defence','Speed'];
-  open(`<div class="hd">${img(id)}<div><h2 id="dlgt">${r.n}</h2><p>${r.yrs}. ${r.role}.</p><p style="margin:6px 0">${chips(id)}</p><p>${r.bio}</p></div></div>
+  open(`<div class="hd">${img(id)}<div><h2 id="dlgt">${r.n}</h2><p>${r.yrs}. ${r.role}.${knack(id)?` <b>${knack(id)}.</b>`:""}</p><p style="margin:6px 0">${chips(id)}</p><p>${r.bio}</p></div></div>
   ${matchups(id)}
   <div class="wk">${work(id)}<p>Steps out of <b>${WORKS[id][0]}</b><br>${WORKS[id][1]}</p></div>
   ${live?'':bio(id)}
@@ -87,10 +90,10 @@ function home(){ G.S=null; if(NET.ok&&booted) netOff(); music('title'); const r=
   <div class="foot"><button data-a="help">How to play</button>${soundBtn()}</div>${NET.ok?'<p class="fine">Finished games are saved without names: only the teams, moves and result, to improve the game and its computer players.</p>':''}</div>`; }
 function pick(){ music('lofi'); const w=G.who, two=G.mode==='two';
   app.innerHTML=`<div class="wrap"><div class="bar"><button data-a="${G.mode==='net'?'online':'home'}">Back</button><h2 tabindex="-1">${G.mode==='net'?(G.net.join?`Your team for game ${G.net.join}`:'Your team for this game'):two?`Player ${w+1}, pick four`:G.gym?`Your team for ${GYMS[G.gym].n}`:'Pick four thinkers'}</h2>${G.mode==='ai'?`<label>Opponent <select id="lv">${Object.keys(LVN).map(k=>`<option value="${k}" ${k===G.lv?'selected':''}>${LVN[k]} (${LVT[k].toLowerCase()})</option>`).join('')}</select></label>`:''}</div>
-  <div class="filters" role="group" aria-label="Filter by type or role">${['All',...Object.keys(TYPES),...ROLES].map(t=>`<button data-a="filter" data-t="${t}" aria-pressed="${(G.f||'All')===t}">${t}</button>`).join('')}</div>
-  <div class="grid">${ERA.map(r=>`<div class="card" data-c="${r.id}"><button data-a="toggle" data-id="${r.id}"><img src="${art(r.id)}" alt="" loading="lazy"><b>${r.n}</b><span class="types">${chips(r.id)}</span></button><button class="info" data-a="info" data-id="${r.id}" aria-label="About ${r.n}"><i>i</i></button><span class="num" hidden></span></div>`).join('')}</div></div>
+  <div class="filters" role="group" aria-label="Filter by type, role or difficulty">${['All',...Object.keys(TYPES),...ROLES,...Object.keys(KNACK)].map(t=>`<button data-a="filter" data-t="${t}" aria-pressed="${(G.f||'All')===t}">${t}</button>`).join('')}</div>
+  <div class="grid">${ERA.map(r=>`<div class="card" data-c="${r.id}"><button data-a="toggle" data-id="${r.id}"><img src="${art(r.id)}" alt="" loading="lazy"><b>${r.n}</b><span class="types">${chips(r.id)}</span></button><span class="role">${r.role}</span><button class="info" data-a="info" data-id="${r.id}" aria-label="About ${r.n}"><i>i</i></button><span class="num" hidden></span></div>`).join('')}</div></div>
   <div class="tray"><div><div class="slots"></div><div class="acts"><button data-a="random">Random</button><button class="go" data-a="fight">${G.mode==='net'?(G.net.join?'Join game':'Create game'):two&&!w?'Next player':'Fight'}</button></div></div></div>`; tray(); }
-function tray(){ const t=G.teams[G.who]; document.querySelectorAll('.card').forEach(c=>{ const id=c.dataset.c,i=t.indexOf(id),r=BY[id]; c.classList.toggle('on',i>=0); c.firstChild.setAttribute('aria-pressed',i>=0); const n=c.lastChild; n.hidden=i<0; n.textContent=i+1; c.hidden=!!G.f&&!r.t.includes(G.f)&&r.role!==G.f; });
+function tray(){ const t=G.teams[G.who]; document.querySelectorAll('.card').forEach(c=>{ const id=c.dataset.c,i=t.indexOf(id),r=BY[id]; c.classList.toggle('on',i>=0); c.firstChild.setAttribute('aria-pressed',i>=0); const n=c.lastChild; n.hidden=i<0; n.textContent=i+1; c.hidden=!!G.f&&!r.t.includes(G.f)&&r.role!==G.f&&!KNACK[G.f]?.includes(id); });
   $('.slots').innerHTML=[0,1,2,3].map(i=>t[i]?`<button data-a="toggle" data-id="${t[i]}" aria-label="Remove ${BY[t[i]].n}">${img(t[i])}<span>${short(t[i])}</span></button>`:`<button class="none" disabled>${i?'Empty':'Leads'}</button>`).join(''); $('[data-a=fight]').disabled=t.length<4; }
 function schools(){ music('title'); app.innerHTML=`<div class="wrap"><div class="bar"><button data-a="home">Back</button><h2 tabindex="-1">Ten schools, ten badges</h2></div><div class="schools">${Object.entries(GYMS).map(([k,g])=>`<button data-a="gym" data-k="${k}"><span class="top" style="background:${g.c}">${g.team.map(i=>img(i)).join('')}</span><span class="txt">${store.badges.includes(k)?`<span class="won">${g.badge} Badge</span>`:''}<b>${g.n}</b>${g.k}<br><strong>${LVT[g.lv]}</strong></span></button>`).join('')}</div></div>`; }
 

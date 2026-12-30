@@ -215,3 +215,6 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 @media(max-width:640px){.watching .msg{min-height:66px;font-size:15px}.moves .se,.moves .nv{font-size:13px}}
 
 .bio.fn{border-top:3px solid var(--ink);padding-top:10px}.bio.fn h3{margin:0 0 2px}
+
+.card .role{position:absolute;left:7px;top:6px;font-size:11px;line-height:1.1;font-weight:700;pointer-events:none}.card .num{top:21px}
+@media(max-width:640px){.card .role{font-size:10px;top:5px;left:6px;white-space:nowrap}.card img{height:68px;margin-top:8px}}
