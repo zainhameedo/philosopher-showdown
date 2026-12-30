@@ -213,3 +213,5 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 @media(max-width:640px){.ahead{font-size:13px;gap:2px 8px}.ahead i{height:12px}.duel[data-k] section{display:none}.told{min-height:112px}.told h3{display:block;font-size:17px;margin:0 0 2px}}
 @media(prefers-reduced-motion:reduce){.ahead u{transition:none}}
 @media(max-width:640px){.watching .msg{min-height:66px;font-size:15px}.moves .se,.moves .nv{font-size:13px}}
+
+.bio.fn{border-top:3px solid var(--ink);padding-top:10px}.bio.fn h3{margin:0 0 2px}

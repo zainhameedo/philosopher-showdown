@@ -207,7 +207,7 @@ const ABILITIES = {
   light:    ['Light of Reason',"Immune to statuses; trying raises his Attack. Hits 15% harder while no field is active."],
   library:  ['Library of One','Her attacks hit 20% harder if she used a different move last turn.'],
   helio:    ['Heliocentrism','Turns the order upside down: the slower thinker moves first while he is out.'],
-  ends:     ['The Ends Justify the Means',"Hits 35% harder if the foe has a status or a lowered stat."],
+  ends:     ['Effectual Truth',"Hits 35% harder if the foe has a status or a lowered stat."],
   known:    ['Knowledge Is Power',"Hits 12% harder for each different foe he has faced this match."],
   thirdlaw: ['Third Law','Attackers take back 15% of the damage they deal him.'],
   adapt:    ['Adaptation','Takes 35% less from the type that hit him last.'],
@@ -311,7 +311,7 @@ const RIVALS = [
   ['keynes','hayek','Spend, or let prices speak? The oldest argument in the seminar room.'],
   ['popper','witt','There is a poker by the fireplace. Everyone looks at it.'],
   ['plato','diog','A featherless biped walks in. It is a plucked chicken.'],
-  ['schop','hegel','Schopenhauer once scheduled his lectures against Hegel\'s. Five students came.'],
+  ['schop','hegel','Schopenhauer once scheduled his lectures against Hegel\'s. Almost nobody came.'],
   ['voltaire','leibniz','Is this the best of all possible worlds? One of them wrote a whole novel saying no.'],
   ['burke','woll','She answered his book on the French Revolution within weeks.'],
   ['malthus','ricardo','They disagreed about nearly everything and stayed close friends.'],
@@ -328,7 +328,7 @@ const RIVALS = [
 // Ten schools to beat. The first in each team is the leader.
 const GYMS = {
   agora:   {n:'The Agora', team:['soc','diog','plato','arist'], bg:0, lv:'easy', badge:'Hemlock', c:'#4aa3ff', k:'Athens, where strangers ask what you mean by that.'},
-  cloister:{n:'The Cloister', team:['aquinas','augustine','avic','averroes'], bg:4, lv:'easy', badge:'Candle', c:'#ffd23f', k:'Faith and reason share a reading room.'},
+  cloister:{n:'The Commentators', team:['aquinas','augustine','avic','averroes'], bg:4, lv:'easy', badge:'Candle', c:'#ffd23f', k:'Faith and reason share a reading room.'},
   road:    {n:'The Long Road', team:['conf','zhuang','nagar','shankara'], bg:2, lv:'easy', badge:'Butterfly', c:'#2ec4b6', k:'Sages of China and India.'},
   society: {n:'The Royal Society', team:['newton','bacon','locke','darwin'], bg:7, lv:'mid', badge:'Apple', c:'#e2574c', k:'Take nobody\'s word for it.'},
   dismal:  {n:'The Dismal Science', team:['malthus','ricardo','smith','mill'], bg:6, lv:'mid', badge:'Pin', c:'#c58b5a', k:'Classical economists. Bring your own dinner.'},
