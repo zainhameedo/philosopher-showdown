@@ -226,3 +226,5 @@ html{scrollbar-gutter:stable;background:var(--sky)}
 
 .d .step{font:400 26px/1 var(--px);min-width:46px;padding:6px 12px}
 @media(max-width:560px){.d .foot.pick{flex-wrap:nowrap;gap:8px}.foot.pick button{padding:8px 11px;white-space:nowrap}.d .foot.pick .step{flex:none;min-width:42px;padding:6px 8px}.foot.pick .go{flex:1}}
+.slots button{height:86px}.slots em{font-size:11px;font-weight:700;font-style:normal;line-height:1.1;white-space:nowrap}
+@media(max-width:640px){.slots em{font-size:10px}}
