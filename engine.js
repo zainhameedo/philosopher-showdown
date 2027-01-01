@@ -13,7 +13,9 @@ function newBattle(t0,t1,seed){
 }
 const act=(S,s)=>S.sides[s].mons[S.sides[s].a];
 const nm=m=>BY[m.id].n;
-function abil(S,s){ const m=act(S,s), f=act(S,1-s), a=m.no?null:BY[m.id].ab; return f.hp>0&&BY[f.id].ab==='silence'&&!f.no&&a!=='silence'?null:a==='copy'&&m.cp?m.cp:a; }
+function abil(S,s){ const m=act(S,s), f=act(S,1-s); let a=m.no?null:BY[m.id].ab; if(f.hp>0&&BY[f.id].ab==='silence'&&!f.no&&a!=='silence') return null; if(a==='copy'&&m.cp) a=m.cp; return a==='letters'&&S.sides[s].ghost||a; }
+const facing=(S,s,a)=>abil(S,1-s)===a&&act(S,1-s).hp>0; // is the foe out, standing, with this ability
+const pos=b=>Object.values(b).reduce((t,v)=>t+Math.max(0,v),0);
 const blank=S=>abil(S,0)==='slate'||abil(S,1)==='slate';
 const quick=(S,s)=>spd(S,s)*(abil(S,0)==='helio'||abil(S,1)==='helio'?-1:1); // turn order value
 const stage=n=>n>=0?(3+n)/3:3/(3-n);
@@ -21,11 +23,12 @@ function spd(S,s){ const m=act(S,s); return BY[m.id].s[3]*(blank(S)?1:stage(m.b.
 function view(S){ return {turn:S.turn,field:S.field,fieldN:S.fieldN,sides:S.sides.map(d=>({a:d.a,hz:d.hz&&(d.hzn||'trolley'),mons:d.mons.map(m=>({id:m.id,hp:m.hp,max:m.max,st:m.st,b:{...m.b}}))}))}; }
 function ev(S,L,k,t,x){ if(L) L.push({k,t,...x,v:view(S)}); }
 function hurt(S,L,s,amt,why,k){ const m=act(S,s); if(m.hp<=0||abil(S,s)==='occasion'&&!why.startsWith('The audience')) return 0; amt=Math.max(1,Math.round(amt)); const d=Math.min(m.hp,amt); m.hp-=d; ev(S,L,k||'chip',why,{s,d}); if(m.hp<=0) faint(S,L,s); return d; }
-function faint(S,L,s){ const m=act(S,s); m.hp=0; m.st=null; ev(S,L,'faint',`${nm(m)} concedes the point!`,{s}); }
-function heal(S,L,s,amt,why){ const m=act(S,s); if(m.hp<=0||m.hp>=m.max) return; if(abil(S,1-s)==='trap'&&act(S,1-s).hp>0) amt/=2; m.hp=Math.min(m.max,m.hp+Math.round(amt)); ev(S,L,'heal',why,{s}); }
+function faint(S,L,s){ const m=act(S,s), d=S.sides[s]; if(abil(S,s)==='autoicon') d.icon=1; if(!['copy','letters','silence'].includes(BY[m.id].ab)) d.ghost=BY[m.id].ab; m.hp=0; m.st=null; ev(S,L,'faint',`${nm(m)} concedes the point!`,{s}); }
+function heal(S,L,s,amt,why){ const m=act(S,s); if(m.hp<=0||m.hp>=m.max) return; if(facing(S,s,'entitle')){ ev(S,L,'abil',`${nm(m)} may not recover: ${ABILITIES.entitle[0]}.`,{s:1-s}); return; } if(abil(S,1-s)==='trap'&&act(S,1-s).hp>0) amt/=2; m.hp=Math.min(m.max,m.hp+Math.round(amt)); ev(S,L,'heal',why,{s}); }
 const SN={atk:'Attack',def:'Defence',spe:'Speed'};
 function boost(S,L,s,b,byFoe){
   const m=act(S,s); if(m.hp<=0) return;
+  if(Object.values(b).some(v=>v>0)&&facing(S,s,'entitle')){ b=Object.fromEntries(Object.entries(b).filter(x=>x[1]<0)); ev(S,L,'abil',`${nm(m)} gains nothing: ${ABILITIES.entitle[0]}.`,{s:1-s}); }
   for(const k in b){ let v=b[k];
     if(byFoe&&v<0&&abil(S,s)==='defiant'){ ev(S,L,'abil',`${nm(m)} is ${ABILITIES.defiant[0]}!`,{s}); boost(S,L,s,{atk:2}); continue; }
     if(byFoe&&v<0&&abil(S,s)==='tradition'){ ev(S,L,'abil',`${nm(m)} stands by Tradition.`,{s}); continue; }
@@ -57,15 +60,21 @@ function enter(S,L,s,first){
   if(a==='transcend'){ say(); boost(S,L,s,{spe:1}); }
   if(a==='order'){ say(); for(let q=0;q<2;q++) boost(S,L,s,{[['atk','def','spe'][Math.floor(rnd(S)*3)]]:1}); }
   if(a==='dizzy'&&!m.st){ m.st='angst'; ev(S,L,'status',`${nm(m)} looks down and feels the Dizziness of Freedom.`,{s}); }
+  if(a==='letters') say(); else if(BY[m.id].ab==='letters'&&a) ev(S,L,'abil',`${nm(m)} writes to the dead, and gains ${ABILITIES[a][0]}.`,{s});
+  if(a==='tracks'&&!S.sides[1-s].hz){ say(); S.sides[1-s].hz=1; S.sides[1-s].hzn='trolley'; ev(S,L,'hz','A runaway trolley now crosses the other side.',{s:1-s}); }
+  { const f=act(S,1-s), gap=(x,y)=>{ if(x.hp<=0||first&&x.gap) return; x.gap=1+Math.floor(rnd(S)*4); ev(S,L,'abil',`Undecidable: ${nm(x)} cannot use ${callIt(x.id,BY[x.id].m[x.gap-1])} against ${nm(y)}.`,{s:y===m?s:1-s}); }; if(a==='incomplete') gap(f,m); if(facing(S,s,'incomplete')) gap(m,f); }
+  if(d.icon){ d.icon=0; ev(S,L,'abil','The Auto-Icon looks on from its cabinet.',{s}); boost(S,L,s,{atk:1,def:1}); }
   if(a==='silence') ev(S,L,'abil',`${nm(m)} brings a hush. Abilities fall silent.`,{s});
 }
 function meet(S,L,r){ if(S.met.includes('|'+r+'|')) return; S.met+='|'+r+'|'; ev(S,L,'rival',RIVALS[r][2]); }
 function leave(S,L,s,to){
-  const d=S.sides[s], m=act(S,s); let gift=false;
-  if(m.hp>0){ const a=abil(S,s);
+  const d=S.sides[s], m=act(S,s); let gift=false, pass=null;
+  if(m.hp>0){ const a=abil(S,s); if(a==='impartial'){ const u=Object.entries(m.b).filter(x=>x[1]>0); if(u.length) pass=Object.fromEntries(u); }
+    if(m.hp>1&&facing(S,s,'encircle')) hurt(S,L,s,Math.min(m.hp-1,m.max/6),`${nm(m)} breaks out of the Encirclement.`);
     if(a==='series') m.hp=Math.min(m.max,m.hp+Math.round(m.max/3));
     gift=a==='ritual'; ev(S,L,'out',`${nm(m)} steps back.`,{s}); }
-  m.b={atk:0,def:0,spe:0}; m.last=null; m.same=m.mask=m.disN=m.taunt=m.halt=m.stay=0; m.protN=0; m.prot=0; d.a=to; enter(S,L,s);
+  m.b={atk:0,def:0,spe:0}; m.last=null; m.same=m.mask=m.disN=m.taunt=m.halt=m.stay=m.held=m.plug=m.ahead=m.gap=m.unseen=0; m.protN=0; m.prot=0; d.a=to; enter(S,L,s);
+  if(pass&&act(S,s).hp>0){ ev(S,L,'abil',`${nm(m)}'s care is passed on.`,{s}); boost(S,L,s,pass); }
   if(gift&&act(S,s).hp>0) heal(S,L,s,act(S,s).max*.25,`${nm(act(S,s))} is steadied by Filial Order.`);
 }
 const reps=mv=>mv.fade?2-.5**(mv.hits-1):mv.hits||1;          // total strength of all its hits
@@ -75,7 +84,7 @@ const share=(S,s)=>S.sides[s].mons.reduce((t,x)=>t+x.hp/x.max,0);
 const fittest=(S,s)=>bench(S,s).map(i=>S.sides[s].mons[i]).filter(x=>x.hp>1).sort((x,y)=>y.hp-x.hp)[0];
 // Power adjustments for signature moves
 function power(S,s,mv){
-  const m=act(S,s), f=act(S,1-s), pos=x=>Object.values(x.b).reduce((a,v)=>a+Math.max(0,v),0); let p=mv.p;
+  const m=act(S,s), f=act(S,1-s); let p=mv.p;
   switch(mv.cond){
     case 'hurt': if(m.tookHit) p*=1.5; break;
     case 'hurt2': if(f.st||f.hp<f.max/2) p*=1.25; break;
@@ -83,7 +92,7 @@ function power(S,s,mv){
     case 'allies': p+=10*S.sides[s].mons.filter((x,i)=>i!==S.sides[s].a&&x.hp>0).length; break;
     case 'finish': if(f.hp<f.max/2) p*=1.35; break;
     case 'status': if(f.st) p*=1.4; break;
-    case 'boosted': p+=25*Math.min(3,pos(f)); break;
+    case 'boosted': p+=25*Math.min(3,pos(f.b)); break;
     case 'crowd': p+=9*bench(S,1-s).length; break;
     case 'population': p+=7*S.sides.reduce((t,d)=>t+d.mons.filter(x=>x.hp>0).length,0); break;
     case 'emerge': if((m.stay||0)<1) p*=1.4; break;
@@ -104,6 +113,16 @@ function power(S,s,mv){
     case 'slower': if(spd(S,s)<spd(S,1-s)) p*=1.2; break;
     case 'heavy': p+=50*f.hp/f.max; break;
     case 'richer': if(f.hp/f.max>m.hp/m.max) p*=1.25; break;
+    case 'mass': if(m.hp>m.max/4) p+=35; break;
+    case 'ambush': if(S.quiet&&S.quiet[1-s]) p*=1.45; break;
+    case 'cross': p+=7*new Set(S.sides[s].mons.filter(x=>x.hp>0).flatMap(x=>BY[x.id].t)).size; break;
+    case 'perplexed': if(f.st==='aporia') p*=1.5; break;
+    case 'avenge': p+=18*S.sides[s].mons.filter(x=>x.hp<=0).length; break;
+    case 'unshown': p+=12*[0,1,2,3].filter(i=>!((f.mask||0)>>i&1)).length; break;
+    case 'climb': p+=12*Math.min(4,m.stay||0); break;
+    case 'fort': p+=20*Math.min(3,pos(m.b)); break;
+    case 'track': if(S.sides[1-s].hz) p*=1.3; break;
+    case 'unequal': { const q=S.sides[1-s].mons.filter(x=>x.hp>0).map(x=>x.hp/x.max); if(q.length) p+=50*(Math.max(...q)-Math.min(...q)); break; }
     case 'desperate': if(m.hp<m.max/2) p*=1.4; break;
   }
   return p;
@@ -145,6 +164,12 @@ function damage(S,s,mv,roll,crit){
   if(A==='learning') x*=1+.08*Math.min(4,m.row||0);
   if(A==='wuwei'&&m.last&&!MOVES[m.last].p) x*=1.5;
   if(A==='essai'&&!((m.mask||0)>>BY[m.id].m.findIndex(q=>MOVES[q]===mv)&1)) x*=1.35;
+  if(A==='relative'&&spd(S,s)>spd(S,1-s)) x*=1.2; if(D==='relative'&&spd(S,1-s)<spd(S,s)) x*=.8;
+  if(A==='loop'&&m.last&&MOVES[m.last]===mv) x*=1.3;
+  if(A==='contrib'&&S.sides[s].mons.some((q,i)=>i!==S.sides[s].a&&q.hp>0&&BY[q.id].t.includes(ty))) x*=1.25;
+  if(D==='negative'&&e<.99) x*=.5;
+  if(D==='city') x*=1-S.sides[1-s].mons.reduce((t,q,i)=>t+(i!==S.sides[1-s].a&&q.hp>0?WOMEN.includes(q.id)?.12:.06:0),0);
+  if(m.plug) x*=.7;
   if(D==='reed') x*=1-.35*(1-f.hp/f.max);
   if(D==='commons'&&fittest(S,1-s)) x*=.8;
   if(D==='steady') x*=.92;
@@ -157,9 +182,9 @@ function damage(S,s,mv,roll,crit){
   if(D==='half'&&f.hp>f.max/4) x=Math.min(x,f.hp/2);
   return {x,e};
 }
-function useMove(S,L,s,i,to){
+function useMove(S,L,s,i,to,ghost){ // ghost: a last move by someone already knocked out
   const m=act(S,s), id=BY[m.id].m[i], mv=MOVES[id], o=1-s, f=act(S,o);
-  if(m.hp<=0) return;
+  if(m.hp<=0&&!ghost) return;
   if(m.st==='slumber'){ if(m.sl>0){ m.sl--; ev(S,L,'fail',`${nm(m)} is in a dogmatic slumber.`,{s}); m.protN=0; return; } m.st=null; ev(S,L,'cure',`${nm(m)} wakes from dogmatic slumber!`,{s}); }
   if(m.st==='aporia'&&rnd(S)<.2){ ev(S,L,'fail',`${nm(m)} is lost for words.`,{s}); m.protN=0; return; }
   if(m.halt){ m.halt=0; ev(S,L,'fail',`${nm(m)} halts.`,{s}); m.protN=0; return; }
@@ -170,11 +195,12 @@ function useMove(S,L,s,i,to){
   m.protN=0;
   const targets=mv.p||mv.st||mv.phaze||mv.foe, D=abil(S,o);
   if(targets&&f.hp<=0){ ev(S,L,'fail','But nobody is there to argue with.',{s}); done(); return; }
-  if(targets&&f.prot){ ev(S,L,'guard',`${nm(f)} is behind the veil.`,{s:o}); done(); return; }
+  if(targets&&f.prot&&mv.cond!=='pierce'){ ev(S,L,'guard',`${nm(f)} is behind the veil.`,{s:o}); done(); return; }
   if(targets&&!mv.p&&D==='shameless'){ ev(S,L,'abil',`${nm(f)} is Shameless. It has no effect.`,{s:o}); done(); return; }
   if(targets&&abil(S,s)!=='determined'&&rnd(S)*100>=(mv.a||100)){ ev(S,L,'miss','The argument misses its mark.',{s:o}); if(mv.cond==='learn') boost(S,L,s,{atk:1}); done(); return; }
   if(mv.p&&D==='dream'&&rnd(S)<.15){ ev(S,L,'miss',`${nm(f)} was only a dream.`,{s:o}); done(); return; }
-  if(mv.p){
+  if(mv.p&&D==='esse'&&f.unseen&&rnd(S)<.4){ ev(S,L,'miss',`Nobody was looking, so ${nm(f)} was not there.`,{s:o}); done(); return; }
+  if(mv.p){ const paid=mv.cond==='mass'&&m.hp>m.max/4, dull=m.plug;
     let tot=0,e=1,load=null; const bet=mv.cond==='wager'&&rnd(S)<.5?2:1; if(bet>1) ev(S,L,'note','The coin lands his way. Double!',{s}); const steal=mv.cond==='steal'&&['atk','def','spe'].find(k=>f.b[k]>0);
     if(steal){ f.b[steal]--; ev(S,L,'down',`${nm(m)} expropriates a boost!`,{s:o}); boost(S,L,s,{[steal]:1}); }
     for(let h=0;h<(mv.hits||1)&&f.hp>0;h++){
@@ -189,7 +215,7 @@ function useMove(S,L,s,i,to){
     if(mv.cond==='accumulate') m.acc=(m.acc||0)+1;
     if(mv.cond==='echo'&&!S.sides[o].ecN){ S.sides[o].ec=tot; S.sides[o].ecN=2; }
     if(load) ev(S,L,'note',`${nm(load)} carries part of the load.`,{s:o});
-    f.tookHit=1; f.veil=0; f.ad=mv.t;
+    f.tookHit=1; f.veil=0; f.ad=mv.t; if(dull) m.plug=0;
     if(e>1.01) ev(S,L,'note',"It's super effective!",{s:o}); else if(e<.99) ev(S,L,'note',"It's not very persuasive...",{s:o});
     m.row=(m.row||0)+1;
     if(f.hp<=0){ faint(S,L,o); if(abil(S,s)==='creative'){ ev(S,L,'abil',`${nm(m)}: Creative Destruction.`,{s}); boost(S,L,s,{atk:1,spe:1}); } }
@@ -200,10 +226,14 @@ function useMove(S,L,s,i,to){
       if(D==='gadfly'&&!m.st&&rnd(S)<.25){ ev(S,L,'abil',`${nm(f)} is a Gadfly.`,{s:o}); inflict(S,L,s,'aporia'); }
       if(mv.cond==='taunt'&&D!=='occasion'&&D!=='silence'&&!f.taunt){ f.taunt=2; ev(S,L,'down',`${nm(f)} is provoked!`,{s:o}); }
       if(mv.cond==='forbid'&&f.last&&D!=='occasion'&&D!=='silence'){ f.dis=f.last; f.disN=2; ev(S,L,'down',`${callIt(f.id,f.last)} is ruled out for a turn.`,{s:o}); }
+      if(mv.cond==='watch'&&D!=='occasion'&&D!=='silence'){ f.held=2; ev(S,L,'down',`${nm(f)} is being watched, and cannot leave.`,{s:o}); }
+      if(mv.cond==='plug'&&D!=='occasion'&&D!=='silence'){ f.plug=1; ev(S,L,'down',`${nm(f)} is plugged in, and thinks it is winning.`,{s:o}); }
       if(mv.halt&&D!=='occasion'&&D!=='silence'&&rnd(S)*100<mv.halt) f.halt=1;
       if(mv.cond==='swap'&&D!=='occasion'&&D!=='silence'&&['atk','def','spe'].some(k=>f.b[k]!==m.b[k])&&!(['tradition','defiant','rebuttal'].includes(D)&&['atk','def','spe'].some(k=>m.b[k]<f.b[k]))){ const t=f.b; f.b=m.b; m.b=t; ev(S,L,'note',`${nm(m)} and ${nm(f)} trade stat changes. Who is playing with whom?`,{s}); }
       if(mv.cond==='reset'&&Object.values(f.b).some(v=>v>0)){ for(const k in f.b) f.b[k]=Math.min(0,f.b[k]); ev(S,L,'down',`${nm(f)}'s boosts are declared incoherent.`,{s:o}); }
     }
+    if(mv.cond==='console'&&m.hp<m.max/2) heal(S,L,s,tot*.4,`${nm(m)} is consoled.`);
+    if(paid) hurt(S,L,s,m.max*.08,`${nm(m)} turns some of himself into energy.`);
     if(mv.drain) heal(S,L,s,tot*mv.drain,`${nm(m)} draws strength.`);
     if(abil(S,s)==='monopsony') heal(S,L,s,tot*.17,`${nm(m)} extracts a surplus.`);
     if(D==='thirdlaw') hurt(S,L,s,tot*.15,'Equal and opposite reaction!');
@@ -215,6 +245,7 @@ function useMove(S,L,s,i,to){
     if(mv.self&&(!mv.sch||rnd(S)*100<mv.sch*(abil(S,s)==='double'?2:1))) boost(S,L,s,mv.self);
     if(mv.heal) heal(S,L,s,m.max*mv.heal,`${nm(m)} recovers composure.`);
     if((mv.cure||mv.cond==='cure')&&m.st){ m.st=null; ev(S,L,'cure',`${nm(m)} clears his mind.`,{s}); }
+    if(mv.cond==='program') m.ahead=2;
     if(mv.cond==='tome'){ m.dis=id; m.disN=2; }
     if(mv.cond==='stimulus'){ const q=S.sides[s].mons.filter((x,j)=>j!==S.sides[s].a&&x.hp>0&&x.hp<x.max).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0]; if(q){ q.hp=Math.min(q.max,q.hp+Math.round(q.max*.1)); ev(S,L,'heal',`${nm(q)} is stimulated from the bench.`,{s,bench:1}); } }
     if(mv.cond==='garden'){ const q=bench(S,s).map(j=>S.sides[s].mons[j]).filter(x=>x.hp<x.max); if(q.length){ q.forEach(x=>x.hp=Math.min(x.max,x.hp+Math.round(x.max*.06))); ev(S,L,'heal','His friends rest in the Garden.',{s,bench:1}); } }
@@ -238,7 +269,8 @@ function legal(S,s){
   const m=act(S,s), out=[];
   BY[m.id].m.forEach((id,i)=>{ const mv=MOVES[id]; if(mv.u&&(m.used[id]||0)>=mv.u||m.disN&&m.dis===id||m.taunt&&!mv.p) return;
     if(mv.piv&&B.length) B.forEach(to=>out.push({k:'m',i,to})); else out.push({k:'m',i}); });
-  B.forEach(to=>out.push({k:'s',to})); return out;
+  if(m.gap&&facing(S,s,'incomplete')){ const k=out.filter(a=>a.i!==m.gap-1); if(k.length) out.splice(0,out.length,...k); }
+  if(!m.held||!out.length||act(S,1-s).hp<=0) B.forEach(to=>out.push({k:'s',to})); return out;
 }
 function over(S,L){
   const al=S.sides.map(d=>d.mons.some(m=>m.hp>0)); if(al[0]&&al[1]) return false;
@@ -249,20 +281,25 @@ function step(S,A,log=true){
   const L=log?[]:null;
   if(S.phase==='replace'){ const n=S.need.slice(); for(const s of [0,1]) if(n[s]) leave(S,L,s,A[s].to); settle(S,L); return L||[]; }
   for(const s of [0,1]){ const m=act(S,s), f=act(S,1-s).id; m.tookHit=0; m.came=0; if(!(m.seen||'').includes('|'+f+'|')) m.seen=(m.seen||'')+'|'+f+'|'; }
-  const pr=s=>A[s].k==='s'?9:(MOVES[BY[act(S,s).id].m[A[s].i]].pri||0), p=[pr(0),pr(1)], v=[quick(S,0),quick(S,1)];
+  const mvOf=s=>MOVES[BY[act(S,s).id].m[A[s].i]], pr=s=>A[s].k==='s'?9:(mvOf(s).pri||0)+(act(S,s).ahead&&mvOf(s).cond!=='program'?1:0), p=[pr(0),pr(1)], v=[quick(S,0),quick(S,1)];
   const first=p[0]!==p[1]?(p[0]>p[1]?0:1):v[0]!==v[1]?(v[0]>v[1]?0:1):rnd(S)<.5?0:1, phz=[0,0];
+  S.quiet=[0,1].map(s=>A[s].k==='s'||!mvOf(s).p);
   const ch=[0,1].find(s=>A[s].k==='m'&&A[1-s].k==='s'&&MOVES[BY[act(S,s).id].m[A[s].i]].cond==='pursuit');
   if(ch!==undefined){ S.chase=1; useMove(S,L,ch,A[ch].i); S.chase=0; }
   for(const s of [first,1-first]){
+    if(act(S,s).hp<=0&&!phz[s]&&s!==ch&&A[s].k==='m'&&abil(S,s)==='lastword'){ ev(S,L,'abil',`${nm(act(S,s))} mutters: and yet it moves.`,{s}); useMove(S,L,s,A[s].i,null,true); }
     if(act(S,s).hp<=0||phz[s]||s===ch) continue;
     if(A[s].k==='s') leave(S,L,s,A[s].to); else if(useMove(S,L,s,A[s].i,A[s].to)==='phazed') phz[1-s]=1;
   }
-  for(const s of [first,1-first]){ const m=act(S,s), D=S.sides[s]; m.prot=0; if(!m.came) m.stay=(m.stay||0)+1; m.came=0; m.halt=0; if(m.disN) m.disN--; if(m.taunt) m.taunt--;
+  S.quiet=null;
+  for(const s of [first,1-first]){ const m=act(S,s), D=S.sides[s]; m.prot=0; m.unseen=!m.came&&!m.tookHit&&abil(S,s)==='esse'?1:0; if(m.held) m.held--; if(m.ahead) m.ahead--; if(!m.came) m.stay=(m.stay||0)+1; m.came=0; m.halt=0; if(m.disN) m.disN--; if(m.taunt) m.taunt--;
     if(D.ecN&&--D.ecN===0) hurt(S,L,s,D.ec,`The harmony was pre-established. ${nm(m)} is hit again!`); if(m.hp<=0) continue; const a=abil(S,s);
     if(m.st==='angst') hurt(S,L,s,m.max/12,`${nm(m)} is worn down by Angst.`);
     if(m.hp>0&&m.st&&abil(S,1-s)==='pessimism'&&act(S,1-s).hp>0) hurt(S,L,s,m.max/12,`${nm(m)} sinks into Pessimism.`);
     if(m.hp>0&&a==='hand') heal(S,L,s,m.max/16,`${nm(m)} is helped by an Invisible Hand.`);
     if(m.hp>0&&a==='steady') for(const k in m.b) if(m.b[k]<0) m.b[k]++;
+    if(m.hp>0&&a==='wheel'&&Object.values(m.b).some(v=>v<0)){ ev(S,L,'abil',`${nm(m)}: ${ABILITIES.wheel[0]}.`,{s}); for(const k in m.b) if(m.b[k]<0){ const v=-m.b[k]; m.b[k]=0; boost(S,L,s,{[k]:v}); } }
+    if(m.hp>0&&m.stay&&facing(S,s,'rent')) hurt(S,L,s,m.max*Math.min(4,m.stay)/32,`${nm(m)} pays rent on this ground.`);
     if(m.hp>0&&a==='canon') heal(S,L,s,m.max*.05,`${nm(m)} takes his own medicine.`);
     if(m.hp>0&&a==='ataraxia'&&!m.tookHit) heal(S,L,s,m.max*.1,`${nm(m)} enjoys the absence of pain.`);
     if(m.hp>0&&a==='worstoff'){ const q=D.mons.filter(x=>x.hp>0).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0]; if(q===m) heal(S,L,s,m.max*.06,`${nm(m)}, now the worst off, recovers.`); else if(q.hp<q.max){ q.hp=Math.min(q.max,q.hp+Math.round(q.max*.06)); ev(S,L,'heal',`${nm(q)}, the worst off, recovers.`,{s,bench:1}); } }
